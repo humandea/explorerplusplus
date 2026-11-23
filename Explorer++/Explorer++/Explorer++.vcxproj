@@ -1746,6 +1746,7 @@
     <ClInclude Include="ProcessManager.h" />
     <ClInclude Include="RebarView.h" />
     <ClInclude Include="RecentItems\DebugRecentItemsDataSource.h" />
+    <ClInclude Include="RecentItems\FeatureVersion.h" />
     <ClInclude Include="RecentItems\PathStatusChecker.h" />
     <ClInclude Include="RecentItems\RecentItem.h" />
     <ClInclude Include="RecentItems\RecentItemsContextMenu.h" />
