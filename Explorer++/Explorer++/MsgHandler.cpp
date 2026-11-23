@@ -19,6 +19,7 @@
 #include "ModelessDialogHelper.h"
 #include "OptionsDialog.h"
 #include "PlatformContext.h"
+#include "RecentItems/RecentItemsPaneView.h"
 #include "Runtime.h"
 #include "SelectColumnsDialog.h"
 #include "ShellBrowser/ColumnHelper.h"
@@ -313,6 +314,21 @@ void Explorerplusplus::UpdateLayout()
 
 	int indentRebar = rebarHeight;
 
+	// The recent items pane sits at the far right of the window. It's only shown in debug builds
+	// for now.
+	int recentItemsPaneWidth = 0;
+
+#ifdef _DEBUG
+	if (m_recentItemsPane)
+	{
+		recentItemsPaneWidth = std::clamp(m_recentItemsPaneWidth,
+			dpiCompatibility.ScaleValue(m_view.GetRecentItemsPaneView()->GetHWND(),
+				RECENT_ITEMS_PANE_MINIMUM_WIDTH),
+			static_cast<int>(TREEVIEW_MAXIMUM_WIDTH_PERCENTAGE * mainWindowWidth));
+		m_recentItemsPaneWidth = recentItemsPaneWidth;
+	}
+#endif
+
 	if (m_config->showStatusBar.get())
 	{
 		RECT statusBarRect;
@@ -418,6 +434,17 @@ void Explorerplusplus::UpdateLayout()
 		m_treeViewWidth, foldersPaneHeight,
 		(m_config->showFolders.get() ? SWP_SHOWWINDOW : SWP_HIDEWINDOW) | SWP_NOZORDER);
 
+	/* <---- Recent items pane ----> */
+
+#ifdef _DEBUG
+	if (m_recentItemsPane)
+	{
+		SetWindowPos(m_view.GetRecentItemsPaneView()->GetHWND(), nullptr,
+			mainWindowWidth - recentItemsPaneWidth, foldersPaneTop, recentItemsPaneWidth,
+			foldersPaneHeight, SWP_SHOWWINDOW);
+	}
+#endif
+
 	/* <---- Display window ----> */
 
 	UINT displayWindowShowFlags =
@@ -425,9 +452,9 @@ void Explorerplusplus::UpdateLayout()
 
 	if (m_config->displayWindowVertical.get())
 	{
-		SetWindowPos(m_displayWindow->GetHWND(), nullptr, mainWindowWidth - indentRight,
-			indentRebar, m_displayWindowWidth, mainWindowHeight - indentRebar - indentBottom,
-			displayWindowShowFlags);
+		SetWindowPos(m_displayWindow->GetHWND(), nullptr,
+			mainWindowWidth - recentItemsPaneWidth - indentRight, indentRebar, m_displayWindowWidth,
+			mainWindowHeight - indentRebar - indentBottom, displayWindowShowFlags);
 	}
 	else
 	{
@@ -446,7 +473,7 @@ void Explorerplusplus::UpdateLayout()
 			showFlags |= SWP_SHOWWINDOW;
 		}
 
-		int width = mainWindowWidth - indentLeft - indentRight;
+		int width = mainWindowWidth - indentLeft - indentRight - recentItemsPaneWidth;
 		int height = mainWindowHeight - indentBottom - indentTop;
 
 		if (m_config->showTabBarAtBottom.get() && m_bShowTabBar)

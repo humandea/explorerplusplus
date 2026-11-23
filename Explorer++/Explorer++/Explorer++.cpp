@@ -24,6 +24,8 @@
 #include "MainToolbar.h"
 #include "MainToolbarView.h"
 #include "RebarBandStorageData.h"
+#include "RecentItems/RecentItemsPane.h"
+#include "RecentItems/RecentItemsPaneView.h"
 #include "ResourceLoader.h"
 #include "Runtime.h"
 #include "ShellBrowser/ShellBrowserImpl.h"
@@ -123,6 +125,10 @@ void Explorerplusplus::Initialize(const WindowStorageData &storageData)
 	InitializeTabObservers();
 	InitializeTabs();
 	CreateFolderControls();
+
+#ifdef _DEBUG
+	CreateRecentItemsControls();
+#endif
 
 	/* All child windows MUST be resized before
 	any listview changes take place. If auto arrange
@@ -279,6 +285,26 @@ void Explorerplusplus::CreateFolderControls()
 void Explorerplusplus::OnFoldersPaneResized(int newWidth)
 {
 	m_treeViewWidth = newWidth;
+
+	UpdateLayout();
+}
+
+void Explorerplusplus::CreateRecentItemsControls()
+{
+	auto *recentItemsPaneView = m_view.GetRecentItemsPaneView();
+
+	if (!recentItemsPaneView)
+	{
+		return;
+	}
+
+	m_recentItemsPane = std::make_unique<RecentItemsPane>(recentItemsPaneView, this, m_appServices,
+		&m_iconFetcher, std::bind_front(&Explorerplusplus::OnRecentItemsPaneResized, this));
+}
+
+void Explorerplusplus::OnRecentItemsPaneResized(int newWidth)
+{
+	m_recentItemsPaneWidth = newWidth;
 
 	UpdateLayout();
 }

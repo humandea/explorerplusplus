@@ -106,6 +106,10 @@ private:
 	LRESULT ParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 	void OnShowContextMenu(const POINT &ptScreen);
 	void OnGetDispInfo(NMTVDISPINFO *dispInfo);
+	LRESULT OnCustomDraw(NMTVCUSTOMDRAW *customDraw);
+	void OnGetInfoTip(NMTVGETINFOTIP *infoTip);
+	void DrawItem(HDC hdc, const TreeViewNode *node, HTREEITEM handle, UINT itemState);
+	HFONT GetSecondaryFont(HFONT mainFont);
 	void OnNodeExpanding(const NMTREEVIEW *notifyInfo);
 	LRESULT OnKeyDown(const NMTVKEYDOWN *keyDown);
 	void OnDeletePressed(RemoveMode removeMode);
@@ -126,6 +130,7 @@ private:
 	HTREEITEM GetHandleForNode(const TreeViewNode *node) const;
 	TreeViewNode *GetNodeForHandle(HTREEITEM handle);
 	const TreeViewNode *GetNodeForHandle(HTREEITEM handle) const;
+	const TreeViewNode *MaybeGetNodeForHandle(HTREEITEM handle) const;
 
 	TreeViewAdapter *m_adapter = nullptr;
 	TreeViewDelegate m_noOpDelegate;
@@ -133,6 +138,8 @@ private:
 	const KeyboardState *const m_keyboardState;
 	LabelEditHandlerFactory m_labelEditHandlerFactory;
 	wil::unique_himagelist m_imageList;
+	wil::unique_hfont m_secondaryFont;
+	HFONT m_secondaryFontSource = nullptr;
 	boost::bimap<boost::bimaps::unordered_set_of<HTREEITEM>,
 		boost::bimaps::unordered_set_of<TreeViewNode *, PtrHash, std::equal_to<void>>>
 		m_handleToNodeMap;

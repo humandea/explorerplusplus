@@ -450,6 +450,9 @@
     </ClCompile>
     <ClCompile Include="PidlTest.cpp" />
     <ClCompile Include="RegistrySettingsTest.cpp" />
+    <ClCompile Include="RecentTreeBuilderTest.cpp" />
+    <ClCompile Include="RecentItemsTreeDelegateTest.cpp" />
+    <ClCompile Include="RecentTreeViewAdapterTest.cpp" />
     <ClCompile Include="RegistryStorageTestHelper.cpp" />
     <ClCompile Include="ResourceTestHelper.cpp" />
     <ClCompile Include="ShellBrowserFake.cpp" />
