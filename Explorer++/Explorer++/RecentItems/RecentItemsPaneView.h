@@ -39,6 +39,11 @@ private:
 	static constexpr int CAPTION_SECTION_HORIZONTAL_PADDING = 4_px;
 	static constexpr int CAPTION_SECTION_VERTICAL_PADDING = 1_px;
 
+	// The tree view is inset from the left edge of the pane, so that the pane itself receives the
+	// mouse input for the resize behavior at the left edge (mirroring the right edge of the
+	// folders pane).
+	static constexpr int CONTENT_SECTION_LEFT_PADDING = 4_px;
+
 	static constexpr int CONTENT_SECTION_RIGHT_PADDING = 4_px;
 
 	// A resize can be started if the cursor is this many pixels from the left edge of the window.

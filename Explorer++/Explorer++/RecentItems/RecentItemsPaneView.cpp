@@ -225,10 +225,13 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 
 	if (m_treeView)
 	{
-		auto contentHorizontalPadding =
+		auto contentLeftPadding =
+			dpiCompatibility.ScaleValue(GetHWND(), CONTENT_SECTION_LEFT_PADDING);
+		auto contentRightPadding =
 			dpiCompatibility.ScaleValue(GetHWND(), CONTENT_SECTION_RIGHT_PADDING);
-		deferInfo = DeferWindowPos(deferInfo, m_treeView, nullptr, 0, captionSectionHeight,
-			width - contentHorizontalPadding, height - captionSectionHeight, SWP_NOZORDER);
+		deferInfo = DeferWindowPos(deferInfo, m_treeView, nullptr, contentLeftPadding,
+			captionSectionHeight, width - contentLeftPadding - contentRightPadding,
+			height - captionSectionHeight, SWP_NOZORDER);
 	}
 
 	auto res = EndDeferWindowPos(deferInfo);

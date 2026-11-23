@@ -76,6 +76,7 @@ Explorerplusplus::Explorerplusplus(const WindowStorageData &storageData, AppServ
 	m_iDWFolderSizeUniqueId = 0;
 
 	m_treeViewWidth = storageData.treeViewWidth;
+	m_recentItemsPaneWidth = storageData.recentItemsPaneWidth;
 	m_displayWindowWidth = storageData.displayWindowWidth;
 	m_displayWindowHeight = storageData.displayWindowHeight;
 
@@ -335,6 +336,7 @@ WindowStorageData Explorerplusplus::GetStorageData() const
 		.mainRebarInfo = m_view.GetMainRebarView()->GetStorageData(),
 		.mainToolbarLayout = m_mainToolbar->GetLayoutForStorage(),
 		.treeViewWidth = m_treeViewWidth,
+		.recentItemsPaneWidth = m_recentItemsPaneWidth,
 		.displayWindowWidth = m_displayWindowWidth,
 		.displayWindowHeight = m_displayWindowHeight };
 }
