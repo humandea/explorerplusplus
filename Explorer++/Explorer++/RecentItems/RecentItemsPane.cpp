@@ -23,7 +23,6 @@
 #include "ShellBrowser/ShellNavigationController.h"
 #include "ThemeManager.h"
 #include "../Helper/ClipboardStore.h"
-#include "../Helper/Controls.h"
 #include "../Helper/DpiCompatibility.h"
 #include "../Helper/ShellHelper.h"
 
@@ -78,9 +77,16 @@ RecentItemsPane::~RecentItemsPane() = default;
 
 HWND RecentItemsPane::CreateTreeView(HWND parent)
 {
-	return ::CreateTreeView(parent,
+	// The tree view is created directly here, rather than via the CreateTreeView() helper in
+	// Helper\Controls.h. That helper sets the system image list on the tree view, while this pane
+	// needs to set its own image list (see RecentItemsIconManager).
+	HWND hwnd = CreateWindowEx(0, WC_TREEVIEW, L"",
 		WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_SHOWSELALWAYS | TVS_HASBUTTONS | TVS_HASLINES
-			| TVS_INFOTIP | TVS_DISABLEDRAGDROP);
+			| TVS_INFOTIP | TVS_DISABLEDRAGDROP,
+		0, 0, 0, 0, parent, nullptr, GetModuleHandle(nullptr), nullptr);
+	CHECK(hwnd);
+
+	return hwnd;
 }
 
 void RecentItemsPane::BuildTree()

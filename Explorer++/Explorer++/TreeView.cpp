@@ -480,13 +480,24 @@ void TreeView::OnGetInfoTip(NMTVGETINFOTIP *infoTip)
 
 void TreeView::DrawItem(HDC hdc, const TreeViewNode *node, HTREEITEM handle, UINT itemState)
 {
+	// The item can be in the process of being added or deleted, in which case it won't be in the
+	// control yet (or will no longer be in the control). In that situation, there's nothing to
+	// draw.
 	RECT rowRect;
 	auto res = TreeView_GetItemRect(GetHWND(), handle, &rowRect, false);
-	CHECK(res);
+
+	if (!res)
+	{
+		return;
+	}
 
 	RECT textRect;
 	res = TreeView_GetItemRect(GetHWND(), handle, &textRect, true);
-	CHECK(res);
+
+	if (!res)
+	{
+		return;
+	}
 
 	COLORREF backgroundColor = TreeView_GetBkColor(GetHWND());
 	COLORREF textColor = TreeView_GetTextColor(GetHWND());
