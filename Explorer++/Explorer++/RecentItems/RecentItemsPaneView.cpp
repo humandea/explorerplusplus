@@ -183,13 +183,15 @@ void RecentItemsPaneView::Paint(HDC hdc, const RECT &paintRect)
 
 	SetTextColor(hdc, colorProvider->GetTextColor());
 
-	RECT toolbarRect;
-	GetWindowRect(m_toolbarView.GetHWND(), &toolbarRect);
-	MapWindowPoints(HWND_DESKTOP, GetHWND(), reinterpret_cast<LPPOINT>(&toolbarRect), 2);
-
 	int captionHorizontalPadding = DpiCompatibility::GetInstance().ScaleValue(
 		m_toolbarView.GetHWND(), CAPTION_SECTION_HORIZONTAL_PADDING);
-	RECT textRect = { captionHorizontalPadding, 0, toolbarRect.left, GetCaptionSectionHeight() };
+
+	RECT clientRect;
+	auto res = GetClientRect(GetHWND(), &clientRect);
+	CHECK(res);
+
+	RECT textRect = { captionHorizontalPadding, 0, clientRect.right - captionHorizontalPadding,
+		GetCaptionSectionHeight() };
 	DrawText(hdc, m_captionText.c_str(), -1, &textRect, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 }
 
