@@ -218,10 +218,15 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 	CHECK(toolbarWidth);
 
 	auto toolbarHeight = m_toolbarView.GetHeight();
+	auto toolbarVerticalPadding =
+		dpiCompatibility.ScaleValue(GetHWND(), TOOLBAR_SECTION_VERTICAL_PADDING);
 
+	// The toolbar (mode toggle) is on its own row, underneath the caption.
 	deferInfo = DeferWindowPos(deferInfo, m_toolbarView.GetHWND(), nullptr,
-		width - *toolbarWidth - captionHorizontalPadding,
-		(captionSectionHeight - toolbarHeight) / 2, *toolbarWidth, toolbarHeight, SWP_NOZORDER);
+		captionHorizontalPadding, captionSectionHeight + toolbarVerticalPadding, *toolbarWidth,
+		toolbarHeight, SWP_NOZORDER);
+
+	int toolbarSectionHeight = toolbarHeight + (toolbarVerticalPadding * 2);
 
 	if (m_treeView)
 	{
@@ -230,8 +235,9 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 		auto contentRightPadding =
 			dpiCompatibility.ScaleValue(GetHWND(), CONTENT_SECTION_RIGHT_PADDING);
 		deferInfo = DeferWindowPos(deferInfo, m_treeView, nullptr, contentLeftPadding,
-			captionSectionHeight, width - contentLeftPadding - contentRightPadding,
-			height - captionSectionHeight, SWP_NOZORDER);
+			captionSectionHeight + toolbarSectionHeight,
+			width - contentLeftPadding - contentRightPadding,
+			height - captionSectionHeight - toolbarSectionHeight, SWP_NOZORDER);
 	}
 
 	auto res = EndDeferWindowPos(deferInfo);
@@ -259,8 +265,7 @@ int RecentItemsPaneView::CalculateCaptionSectionHeight()
 
 	auto verticalPadding =
 		DpiCompatibility::GetInstance().ScaleValue(GetHWND(), CAPTION_SECTION_VERTICAL_PADDING);
-	return std::max(static_cast<int>(textSize.cy), m_toolbarView.GetHeight())
-		+ (verticalPadding * 2);
+	return static_cast<int>(textSize.cy) + (verticalPadding * 2);
 }
 
 void RecentItemsPaneView::OnLButtonDown(const POINT &pt)

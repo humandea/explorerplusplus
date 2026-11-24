@@ -39,6 +39,9 @@ private:
 	static constexpr int CAPTION_SECTION_HORIZONTAL_PADDING = 4_px;
 	static constexpr int CAPTION_SECTION_VERTICAL_PADDING = 1_px;
 
+	// Padding added above and below the toolbar row (which contains the mode toggle).
+	static constexpr int TOOLBAR_SECTION_VERTICAL_PADDING = 2_px;
+
 	// The tree view is inset from the left edge of the pane, so that the pane itself receives the
 	// mouse input for the resize behavior at the left edge (mirroring the right edge of the
 	// folders pane).
