@@ -24,7 +24,7 @@ namespace FeatureVersion
 // Versioning policy: the major version starts at 2 (to keep it clearly distinct from the
 // application version); the minor version is bumped on notable feature milestones (e.g. a
 // completed phase) and the patch version on small fixes.
-constexpr wchar_t DISPLAY_STRING[] = L"recent-items-pane v2.1.5";
+constexpr wchar_t DISPLAY_STRING[] = L"recent-items-pane v2.2.0";
 // FORK-FEATURE-VERSION: END
 
 }
