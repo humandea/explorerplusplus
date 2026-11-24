@@ -1329,6 +1329,8 @@
     <ClCompile Include="ProcessManager.cpp" />
     <ClCompile Include="RebarView.cpp" />
     <ClCompile Include="RecentItems\DebugRecentItemsDataSource.cpp" />
+    <ClCompile Include="RecentItems\FileFrequentLocationsDataSource.cpp" />
+    <ClCompile Include="RecentItems\FileHistoryDataSource.cpp" />
     <ClCompile Include="RecentItems\RecentItem.cpp" />
     <ClCompile Include="RecentItems\RecentItemsContextMenu.cpp" />
     <ClCompile Include="RecentItems\RecentItemsIconManager.cpp" />
@@ -1747,6 +1749,8 @@
     <ClInclude Include="RebarView.h" />
     <ClInclude Include="RecentItems\DebugRecentItemsDataSource.h" />
     <ClInclude Include="RecentItems\FeatureVersion.h" />
+    <ClInclude Include="RecentItems\FileFrequentLocationsDataSource.h" />
+    <ClInclude Include="RecentItems\FileHistoryDataSource.h" />
     <ClInclude Include="RecentItems\PathStatusChecker.h" />
     <ClInclude Include="RecentItems\RecentItem.h" />
     <ClInclude Include="RecentItems\RecentItemsContextMenu.h" />

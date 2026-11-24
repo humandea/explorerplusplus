@@ -523,6 +523,12 @@
     <ClCompile Include="RecentItems\DebugRecentItemsDataSource.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
+    <ClCompile Include="RecentItems\FileFrequentLocationsDataSource.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="RecentItems\FileHistoryDataSource.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
     <ClCompile Include="RecentItems\RecentItem.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
@@ -1597,6 +1603,12 @@
       <Filter>Dialog Support</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\DebugRecentItemsDataSource.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\FileFrequentLocationsDataSource.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\FileHistoryDataSource.h">
       <Filter>Recent Items</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\FeatureVersion.h">
