@@ -5,30 +5,37 @@
 #pragma once
 
 #include "RecentItemsPaneMode.h"
+#include "ResourceHelper.h"
 #include "ToolbarViewBase.h"
+#include <wil/resource.h>
 #include <functional>
 
 class RecentItemsPaneToolbarView;
 class ResourceLoader;
+class ToolbarButton;
 
-// Manages the mode toggle shown at the top of the recent items pane. The toggle consists of two
-// buttons, one for each mode, with the active mode shown as checked.
+// Manages the toolbar shown at the top of the recent items pane. The toolbar contains the mode
+// toggle (two buttons, one for each mode, with the active mode shown as checked) on the left,
+// along with the file toggle on the right.
 class RecentItemsPaneToolbar
 {
 public:
 	using ModeChangedCallback = std::function<void(RecentItemsPaneMode mode)>;
+	using ShowFilesChangedCallback = std::function<void(bool showFiles)>;
 
 	RecentItemsPaneToolbar(RecentItemsPaneToolbarView *view, const ResourceLoader *resourceLoader,
-		RecentItemsPaneMode initialMode, ModeChangedCallback modeChangedCallback);
+		RecentItemsPaneMode initialMode, bool initialShowFiles,
+		ModeChangedCallback modeChangedCallback, ShowFilesChangedCallback showFilesChangedCallback);
 
 	RecentItemsPaneMode GetMode() const;
+	bool GetShowFiles() const;
 
 private:
 	class ModeButton : public ToolbarButton
 	{
 	public:
 		ModeButton(RecentItemsPaneToolbar *toolbar, RecentItemsPaneMode mode,
-			const std::wstring &text);
+			const std::wstring &text, int imageIndex);
 
 		std::wstring GetText() const override;
 		std::optional<int> GetImageIndex() const override;
@@ -43,13 +50,43 @@ private:
 		RecentItemsPaneToolbar *const m_toolbar;
 		const RecentItemsPaneMode m_mode;
 		const std::wstring m_text;
+		const int m_imageIndex;
+	};
+
+	class FileToggleButton : public ToolbarButton
+	{
+	public:
+		FileToggleButton(RecentItemsPaneToolbar *toolbar, const std::wstring &text, int imageIndex,
+			bool initialShowFiles);
+
+		std::wstring GetText() const override;
+		std::optional<int> GetImageIndex() const override;
+		bool IsChecked() const override;
+
+		// Updates the appearance of the button (e.g. when the checked state changes).
+		void NotifyUpdated();
+
+	private:
+		void OnClicked();
+
+		RecentItemsPaneToolbar *const m_toolbar;
+		const std::wstring m_text;
+		const int m_imageIndex;
+		bool m_checked;
 	};
 
 	void SetMode(RecentItemsPaneMode mode);
 	void OnModeButtonClicked(RecentItemsPaneMode mode);
+	void OnFileToggleButtonClicked(bool showFiles);
+	void SetShowFiles(bool showFiles);
 
 	RecentItemsPaneMode m_mode;
+	bool m_showFiles;
 	ModeChangedCallback m_modeChangedCallback;
+	ShowFilesChangedCallback m_showFilesChangedCallback;
 	ModeButton *m_historyButton = nullptr;
 	ModeButton *m_frequentLocationsButton = nullptr;
+	FileToggleButton *m_fileToggleButton = nullptr;
+	wil::unique_himagelist m_imageList;
+	IconImageListMapping m_imageListMappings;
 };

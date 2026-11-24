@@ -41,6 +41,7 @@ constexpr MainToolbarButtonId DEFAULT_TOOLBAR_BUTTONS[] = {
 	MainToolbarButtonId::Up,
 	MainToolbarButtonId::Separator,
 	MainToolbarButtonId::Folders,
+	MainToolbarButtonId::Recent,
 	MainToolbarButtonId::Separator,
 	MainToolbarButtonId::Cut,
 	MainToolbarButtonId::Copy,
@@ -73,6 +74,7 @@ constexpr auto BUTTON_ICON_MAPPINGS = std::to_array<ButtonIconMapping>({
 	{ MainToolbarButtonId::Forward, Icon::Forward },
 	{ MainToolbarButtonId::Up, Icon::Up },
 	{ MainToolbarButtonId::Folders, Icon::FolderTree },
+	{ MainToolbarButtonId::Recent, Icon::Recent },
 	{ MainToolbarButtonId::CopyTo, Icon::CopyTo },
 	{ MainToolbarButtonId::MoveTo, Icon::MoveTo },
 	{ MainToolbarButtonId::NewFolder, Icon::NewFolder },
@@ -372,6 +374,38 @@ private:
 	std::vector<boost::signals2::scoped_connection> m_connections;
 };
 
+class MainToolbarRecentButton : public MainToolbarButton
+{
+public:
+	MainToolbarRecentButton(int imageIndex, BrowserWindow *browser, const Config *config,
+		const ResourceLoader *resourceLoader) :
+		MainToolbarButton(MainToolbarButtonId::Recent, imageIndex, browser, resourceLoader),
+		m_config(config)
+	{
+		m_connections.push_back(m_config->showRecentItemsPane.addObserver(
+			std::bind(&MainToolbarRecentButton::OnShowRecentItemsPaneUpdated, this)));
+	}
+
+	bool ShouldShowText() const override
+	{
+		return true;
+	}
+
+	bool IsChecked() const override
+	{
+		return m_config->showRecentItemsPane.get();
+	}
+
+private:
+	void OnShowRecentItemsPaneUpdated()
+	{
+		NotifyParentOfUpdate();
+	}
+
+	const Config *const m_config;
+	std::vector<boost::signals2::scoped_connection> m_connections;
+};
+
 class MainToolbarViewsButton : public MainToolbarButton
 {
 public:
@@ -551,6 +585,10 @@ std::unique_ptr<ToolbarButton> MainToolbar::CreateButtonForId(MainToolbarButtonI
 
 	case MainToolbarButtonId::Folders:
 		return std::make_unique<MainToolbarFoldersButton>(imageIndex, m_browser, m_config,
+			m_resourceLoader);
+
+	case MainToolbarButtonId::Recent:
+		return std::make_unique<MainToolbarRecentButton>(imageIndex, m_browser, m_config,
 			m_resourceLoader);
 
 	case MainToolbarButtonId::Views:
@@ -741,6 +779,10 @@ std::wstring GetButtonText(MainToolbarButtonId buttonId, const ResourceLoader *r
 
 	case MainToolbarButtonId::Folders:
 		stringId = IDS_TOOLBAR_FOLDERS;
+		break;
+
+	case MainToolbarButtonId::Recent:
+		stringId = IDS_TOOLBAR_RECENT;
 		break;
 
 	case MainToolbarButtonId::CopyTo:

@@ -34,6 +34,7 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_appServices(appServices),
 	m_iconFetcher(iconFetcher),
 	m_mode(RecentItemsPaneMode::History),
+	m_showFiles(true),
 	m_treeView(CreateTreeView(view->GetHWND()),
 		appServices->GetPlatformContext()->GetKeyboardState(), LabelEditHandler::CreateForDialog),
 	m_delegate(this, appServices->GetResourceLoader()),
@@ -51,8 +52,9 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_adapter = std::make_unique<RecentTreeViewAdapter>();
 
 	m_toolbar = std::make_unique<RecentItemsPaneToolbar>(view->GetToolbarView(),
-		appServices->GetResourceLoader(), m_mode,
-		std::bind_front(&RecentItemsPane::OnModeChanged, this));
+		appServices->GetResourceLoader(), m_mode, m_showFiles,
+		std::bind_front(&RecentItemsPane::OnModeChanged, this),
+		std::bind_front(&RecentItemsPane::OnShowFilesChanged, this));
 
 	m_treeView.SetAdapter(m_adapter.get());
 	m_treeView.SetDelegate(&m_delegate);
@@ -106,7 +108,15 @@ void RecentItemsPane::BuildTree()
 	// navigation.
 	m_delegate.SetNavigationSuppressed(true);
 
-	auto roots = RecentTreeBuilder::Build(m_dataSource->GetItems());
+	auto items = m_dataSource->GetItems();
+
+	if (!m_showFiles)
+	{
+		std::erase_if(items,
+			[](const RecentItem &item) { return item.GetKind() == RecentItem::Kind::File; });
+	}
+
+	auto roots = RecentTreeBuilder::Build(items);
 	m_adapter->Reset(roots, m_iconManager.get());
 
 	// The tree starts fully expanded.
@@ -145,6 +155,13 @@ void RecentItemsPane::OnModeChanged(RecentItemsPaneMode mode)
 
 	// The data source associated with the mode will be switched when the real data sources are
 	// connected. For now, the mode is only tracked.
+}
+
+void RecentItemsPane::OnShowFilesChanged(bool showFiles)
+{
+	m_showFiles = showFiles;
+
+	BuildTree();
 }
 
 void RecentItemsPane::NavigateInActiveTab(const RecentTreeViewNode *node)

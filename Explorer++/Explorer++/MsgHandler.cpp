@@ -363,12 +363,12 @@ void Explorerplusplus::UpdateLayout()
 
 	int indentRebar = rebarHeight;
 
-	// The recent items pane sits at the far right of the window. It's only shown in debug builds
-	// for now.
+	// The recent items pane sits at the far right of the window. It's only created in debug
+	// builds for now.
 	int recentItemsPaneWidth = 0;
 
 #ifdef _DEBUG
-	if (m_recentItemsPane)
+	if (m_recentItemsPane && m_config->showRecentItemsPane.get())
 	{
 		recentItemsPaneWidth = std::clamp(m_recentItemsPaneWidth,
 			dpiCompatibility.ScaleValue(m_view.GetRecentItemsPaneView()->GetHWND(),
@@ -488,9 +488,11 @@ void Explorerplusplus::UpdateLayout()
 #ifdef _DEBUG
 	if (m_recentItemsPane)
 	{
+		UINT recentItemsPaneShowFlags =
+			(m_config->showRecentItemsPane.get() ? SWP_SHOWWINDOW : SWP_HIDEWINDOW) | SWP_NOZORDER;
 		SetWindowPos(m_view.GetRecentItemsPaneView()->GetHWND(), nullptr,
 			mainWindowWidth - recentItemsPaneWidth, foldersPaneTop, recentItemsPaneWidth,
-			foldersPaneHeight, SWP_SHOWWINDOW);
+			foldersPaneHeight, recentItemsPaneShowFlags);
 	}
 #endif
 

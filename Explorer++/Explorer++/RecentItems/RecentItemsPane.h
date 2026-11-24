@@ -53,12 +53,14 @@ private:
 	void UpdateTreeColors();
 	void OnThemeUpdated(Theme newTheme);
 	void OnModeChanged(RecentItemsPaneMode mode);
+	void OnShowFilesChanged(bool showFiles);
 
 	RecentItemsPaneView *const m_view;
 	BrowserWindow *const m_browser;
 	AppServices *const m_appServices;
 	IconFetcher *const m_iconFetcher;
 	RecentItemsPaneMode m_mode;
+	bool m_showFiles;
 
 	std::unique_ptr<RecentItemsIconManager> m_iconManager;
 	std::unique_ptr<RecentTreeViewAdapter> m_adapter;
