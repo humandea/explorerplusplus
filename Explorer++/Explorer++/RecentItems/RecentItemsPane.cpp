@@ -80,7 +80,12 @@ HWND RecentItemsPane::CreateTreeView(HWND parent)
 	// The tree view is created directly here, rather than via the CreateTreeView() helper in
 	// Helper\Controls.h. That helper sets the system image list on the tree view, while this pane
 	// needs to set its own image list (see RecentItemsIconManager).
-	HWND hwnd = CreateWindowEx(0, WC_TREEVIEW, L"",
+	//
+	// The vertical scroll bar is placed on the left side of the tree view (WS_EX_LEFTSCROLLBAR),
+	// so that it sits in between the resize divider at the left edge of the pane and the tree
+	// items. That mirrors the folders pane, where the divider at the right edge of the pane sits
+	// on the outer side of the tree view's scroll bar.
+	HWND hwnd = CreateWindowEx(WS_EX_LEFTSCROLLBAR, WC_TREEVIEW, L"",
 		WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_SHOWSELALWAYS | TVS_HASBUTTONS | TVS_HASLINES
 			| TVS_INFOTIP | TVS_DISABLEDRAGDROP,
 		0, 0, 0, 0, parent, nullptr, GetModuleHandle(nullptr), nullptr);
