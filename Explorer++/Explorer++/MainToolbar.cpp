@@ -670,6 +670,15 @@ void MainToolbar::OnBrowserLifecycleStateChanged(BrowserWindow::LifecycleState u
 	if (updatedState == BrowserWindow::LifecycleState::Main)
 	{
 		UpdateToolbarButtonStates();
+
+		// The window is now visible. Buttons that show text are measured by the toolbar control
+		// with extra padding while the window is hidden, so the buttons are updated here to
+		// re-measure their sizes now that the real font and DPI are in effect.
+		for (auto &[id, button] : m_idToButtonMap)
+		{
+			UNREFERENCED_PARAMETER(id);
+			m_view->UpdateButton(button);
+		}
 	}
 }
 

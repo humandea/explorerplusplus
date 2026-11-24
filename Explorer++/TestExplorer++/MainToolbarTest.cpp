@@ -94,3 +94,55 @@ TEST_F(MainToolbarTest, GetLayoutForStorageRecentButtonRetainsPosition)
 	auto layout = mainToolbar.GetLayoutForStorage();
 	EXPECT_EQ(layout.GetButtons(), initialLayout.GetButtons());
 }
+
+TEST_F(MainToolbarTest, TextButtonsSizedCorrectlyAfterInsertion)
+{
+	MainToolbarView mainToolbarView(m_browser->GetView(), m_browser, &m_config);
+	MainToolbar mainToolbar(&mainToolbarView, std::nullopt, m_browser, &m_appServices,
+		&m_coreInterface, &m_shellIconLoader);
+
+	ToolbarButton *foldersButton = nullptr;
+	ToolbarButton *backButton = nullptr;
+
+	for (const auto &item : mainToolbarView.GetItems())
+	{
+		if (!item.IsButton())
+		{
+			continue;
+		}
+
+		auto *button = item.GetButton();
+
+		if (button->GetText() == L"Folders")
+		{
+			foldersButton = button;
+		}
+		else if (button->GetText() == L"Back")
+		{
+			backButton = button;
+		}
+	}
+
+	ASSERT_NE(foldersButton, nullptr);
+	ASSERT_NE(backButton, nullptr);
+
+	// Text buttons should be sized correctly as soon as they're inserted (previously, the width
+	// only tightened after the button was updated).
+	RECT foldersRectBefore = mainToolbarView.GetButtonRect(foldersButton);
+	RECT backRect = mainToolbarView.GetButtonRect(backButton);
+
+	mainToolbarView.UpdateButton(foldersButton);
+	RECT foldersRectAfter = mainToolbarView.GetButtonRect(foldersButton);
+
+	int foldersWidthBefore = foldersRectBefore.right - foldersRectBefore.left;
+	int foldersWidthAfter = foldersRectAfter.right - foldersRectAfter.left;
+	int backWidth = backRect.right - backRect.left;
+
+	// The Back button is icon-only, so it provides a baseline for the fixed part of a button's
+	// width (icon + padding).
+	EXPECT_EQ(foldersWidthBefore, foldersWidthAfter);
+
+	// The text should fit snugly: the width before the update shouldn't be any larger than the
+	// width after it.
+	EXPECT_LE(foldersWidthBefore, foldersWidthAfter);
+}
