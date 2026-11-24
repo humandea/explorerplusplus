@@ -458,8 +458,27 @@ void MainToolbar::Initialize(const std::optional<MainToolbarLayout> &initialLayo
 
 	InitializeAvailableButtons();
 	m_view->SetDefaultItems(ToToolbarItems(GetDefaultButtons()));
-	m_view->SetItems(
-		ToToolbarItems(initialLayout ? initialLayout->GetButtons() : GetDefaultButtons()));
+
+	auto buttons = initialLayout ? initialLayout->GetButtons() : GetDefaultButtons();
+
+	// The Recent button was added after toolbar layout persistence was introduced. If a saved
+	// layout doesn't contain it, insert it next to the Folders button so that it appears for users
+	// with an existing layout.
+	if (std::find(buttons.begin(), buttons.end(), MainToolbarButtonId::Recent) == buttons.end())
+	{
+		auto foldersItr = std::find(buttons.begin(), buttons.end(), MainToolbarButtonId::Folders);
+
+		if (foldersItr != buttons.end())
+		{
+			buttons.insert(foldersItr + 1, MainToolbarButtonId::Recent);
+		}
+		else
+		{
+			buttons.push_back(MainToolbarButtonId::Recent);
+		}
+	}
+
+	m_view->SetItems(ToToolbarItems(buttons));
 
 	m_connections.push_back(m_browser->AddLifecycleStateChangedObserver(
 		std::bind_front(&MainToolbar::OnBrowserLifecycleStateChanged, this)));

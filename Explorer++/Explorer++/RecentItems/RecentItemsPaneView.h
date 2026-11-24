@@ -29,6 +29,7 @@ public:
 		const ResourceLoader *resourceLoader);
 
 	RecentItemsPaneToolbarView *GetToolbarView();
+	RecentItemsPaneToolbarView *GetFileToolbarView();
 
 	void SetTreeView(HWND treeView);
 	void SetResizedCallback(ResizedCallback callback);
@@ -75,6 +76,7 @@ private:
 	bool IsCursorInResizeStartRange(const POINT &ptCursor);
 
 	RecentItemsPaneToolbarView m_toolbarView;
+	RecentItemsPaneToolbarView m_fileToolbarView;
 	const std::wstring m_captionText;
 	const ThemeManager *const m_themeManager;
 	HWND m_treeView = nullptr;

@@ -68,5 +68,29 @@ TEST_F(MainToolbarTest, GetLayoutForStorage)
 		&m_coreInterface, &m_shellIconLoader);
 
 	auto layout = mainToolbar.GetLayoutForStorage();
+
+	// The Recent button was added after toolbar layout persistence was introduced, so it should be
+	// added to a saved layout that doesn't contain it. This layout doesn't contain the Folders
+	// button, so the Recent button is added at the end.
+	MainToolbarLayout expectedLayout = initialLayout;
+	expectedLayout.AddButton(MainToolbarButtonId::Recent);
+
+	EXPECT_EQ(layout.GetButtons(), expectedLayout.GetButtons());
+}
+
+TEST_F(MainToolbarTest, GetLayoutForStorageRecentButtonRetainsPosition)
+{
+	MainToolbarLayout initialLayout({
+		MainToolbarButtonId::Back,
+		MainToolbarButtonId::Recent,
+		MainToolbarButtonId::Forward,
+	});
+
+	MainToolbarView mainToolbarView(m_browser->GetView(), m_browser, &m_config);
+	MainToolbar mainToolbar(&mainToolbarView, initialLayout, m_browser, &m_appServices,
+		&m_coreInterface, &m_shellIconLoader);
+
+	// A saved layout that already contains the Recent button should round-trip unchanged.
+	auto layout = mainToolbar.GetLayoutForStorage();
 	EXPECT_EQ(layout.GetButtons(), initialLayout.GetButtons());
 }

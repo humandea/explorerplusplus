@@ -19,6 +19,7 @@ RecentItemsPaneView::RecentItemsPaneView(ViewBase *parent, MenuHelpTextHost *men
 	const ThemeManager *themeManager, const Config *config, const ResourceLoader *resourceLoader) :
 	ViewBase(CreateRecentItemsPane(parent)),
 	m_toolbarView(this, menuHelpTextHost, config),
+	m_fileToolbarView(this, menuHelpTextHost, config),
 	m_captionText(resourceLoader->LoadString(IDS_RECENT_ITEMS_WINDOW_TEXT)),
 	m_themeManager(themeManager),
 	m_sizingCursor(LoadCursor(nullptr, IDC_SIZEWE))
@@ -35,6 +36,7 @@ RecentItemsPaneView::RecentItemsPaneView(ViewBase *parent, MenuHelpTextHost *men
 	m_fontSetter = std::make_unique<MainFontSetter>(GetHWND(), config);
 
 	m_toolbarView.AddSizeRequirementsChangedObserver([this] { OnCaptionMetricsChanged(); });
+	m_fileToolbarView.AddSizeRequirementsChangedObserver([this] { OnCaptionMetricsChanged(); });
 }
 
 HWND RecentItemsPaneView::CreateRecentItemsPane(ViewBase *parent)
@@ -70,6 +72,11 @@ ATOM RecentItemsPaneView::RegisterRecentItemsPaneClass()
 RecentItemsPaneToolbarView *RecentItemsPaneView::GetToolbarView()
 {
 	return &m_toolbarView;
+}
+
+RecentItemsPaneToolbarView *RecentItemsPaneView::GetFileToolbarView()
+{
+	return &m_fileToolbarView;
 }
 
 LRESULT RecentItemsPaneView::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -209,7 +216,7 @@ void RecentItemsPaneView::UpdateLayout()
 
 void RecentItemsPaneView::UpdateLayout(int width, int height)
 {
-	auto deferInfo = BeginDeferWindowPos(2);
+	auto deferInfo = BeginDeferWindowPos(3);
 
 	auto &dpiCompatibility = DpiCompatibility::GetInstance();
 	int captionHorizontalPadding =
@@ -219,14 +226,24 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 	auto toolbarWidth = m_toolbarView.MaybeGetIdealWidth();
 	CHECK(toolbarWidth);
 
-	auto toolbarHeight = m_toolbarView.GetHeight();
+	auto fileToolbarWidth = m_fileToolbarView.MaybeGetIdealWidth();
+	CHECK(fileToolbarWidth);
+
+	auto toolbarHeight = std::max(m_toolbarView.GetHeight(), m_fileToolbarView.GetHeight());
 	auto toolbarVerticalPadding =
 		dpiCompatibility.ScaleValue(GetHWND(), TOOLBAR_SECTION_VERTICAL_PADDING);
 
-	// The toolbar (mode toggle) is on its own row, underneath the caption.
+	// The mode toggle toolbar is on its own row, underneath the caption. The file toolbar is
+	// right-aligned on the same row (it's part of a section for additional icons that appear on
+	// the right).
 	deferInfo = DeferWindowPos(deferInfo, m_toolbarView.GetHWND(), nullptr,
 		captionHorizontalPadding, captionSectionHeight + toolbarVerticalPadding, *toolbarWidth,
 		toolbarHeight, SWP_NOZORDER);
+
+	deferInfo = DeferWindowPos(deferInfo, m_fileToolbarView.GetHWND(), nullptr,
+		width - *fileToolbarWidth - captionHorizontalPadding,
+		captionSectionHeight + toolbarVerticalPadding, *fileToolbarWidth, toolbarHeight,
+		SWP_NOZORDER);
 
 	int toolbarSectionHeight = toolbarHeight + (toolbarVerticalPadding * 2);
 

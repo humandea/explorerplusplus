@@ -14,16 +14,19 @@ class RecentItemsPaneToolbarView;
 class ResourceLoader;
 class ToolbarButton;
 
-// Manages the toolbar shown at the top of the recent items pane. The toolbar contains the mode
-// toggle (two buttons, one for each mode, with the active mode shown as checked) on the left,
-// along with the file toggle on the right.
+// Manages the toolbars shown at the top of the recent items pane. The mode toggle (two buttons,
+// one for each mode, with the active mode shown as checked) is on the left toolbar. The file
+// toggle is on a separate right-aligned toolbar (part of a section for additional icons that
+// appear on the right). The file button is drawn in gray when unchecked, to indicate that file
+// entries aren't currently shown.
 class RecentItemsPaneToolbar
 {
 public:
 	using ModeChangedCallback = std::function<void(RecentItemsPaneMode mode)>;
 	using ShowFilesChangedCallback = std::function<void(bool showFiles)>;
 
-	RecentItemsPaneToolbar(RecentItemsPaneToolbarView *view, const ResourceLoader *resourceLoader,
+	RecentItemsPaneToolbar(RecentItemsPaneToolbarView *toolbarView,
+		RecentItemsPaneToolbarView *fileToolbarView, const ResourceLoader *resourceLoader,
 		RecentItemsPaneMode initialMode, bool initialShowFiles,
 		ModeChangedCallback modeChangedCallback, ShowFilesChangedCallback showFilesChangedCallback);
 
@@ -39,6 +42,7 @@ private:
 
 		std::wstring GetText() const override;
 		std::optional<int> GetImageIndex() const override;
+		bool ShouldShowText() const override;
 		bool IsChecked() const override;
 
 		// Updates the appearance of the button (e.g. when the checked state changes).
@@ -56,11 +60,12 @@ private:
 	class FileToggleButton : public ToolbarButton
 	{
 	public:
-		FileToggleButton(RecentItemsPaneToolbar *toolbar, const std::wstring &text, int imageIndex,
-			bool initialShowFiles);
+		FileToggleButton(RecentItemsPaneToolbar *toolbar, const std::wstring &text,
+			int colorImageIndex, int grayscaleImageIndex, bool initialShowFiles);
 
 		std::wstring GetText() const override;
 		std::optional<int> GetImageIndex() const override;
+		bool ShouldShowText() const override;
 		bool IsChecked() const override;
 
 		// Updates the appearance of the button (e.g. when the checked state changes).
@@ -71,7 +76,8 @@ private:
 
 		RecentItemsPaneToolbar *const m_toolbar;
 		const std::wstring m_text;
-		const int m_imageIndex;
+		const int m_colorImageIndex;
+		const int m_grayscaleImageIndex;
 		bool m_checked;
 	};
 
