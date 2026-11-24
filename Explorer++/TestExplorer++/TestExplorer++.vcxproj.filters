@@ -56,6 +56,18 @@
     <ClCompile Include="RecentTreeBuilderTest.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
+    <ClCompile Include="FileFrequentLocationsDataSourceTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="FileFrequentLocationsRegistryStorageTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="FileFrequentLocationsXmlStorageTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="FileHistoryDataSourceTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
     <ClCompile Include="RecentItemsTreeDelegateTest.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
