@@ -97,7 +97,7 @@ HWND RecentItemsPane::CreateTreeView(HWND parent)
 	// on the outer side of the tree view's scroll bar.
 	HWND hwnd = CreateWindowEx(WS_EX_LEFTSCROLLBAR, WC_TREEVIEW, L"",
 		WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_SHOWSELALWAYS | TVS_HASBUTTONS | TVS_HASLINES
-			| TVS_INFOTIP | TVS_DISABLEDRAGDROP,
+			| TVS_LINESATROOT | TVS_INFOTIP | TVS_DISABLEDRAGDROP,
 		0, 0, 0, 0, parent, nullptr, GetModuleHandle(nullptr), nullptr);
 	CHECK(hwnd);
 
