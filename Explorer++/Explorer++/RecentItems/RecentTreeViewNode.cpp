@@ -58,11 +58,23 @@ std::optional<std::wstring> RecentTreeViewNode::MaybeGetSecondaryText() const
 		return std::wstring();
 	}
 
+	if (m_item->IsVirtualPath())
+	{
+		// A virtual item doesn't have a meaningful path to display (its parsing path is a
+		// GUID-style path), so only the main text is shown.
+		return std::nullopt;
+	}
+
 	return m_fullPath;
 }
 
 std::optional<std::wstring> RecentTreeViewNode::MaybeGetTooltipText() const
 {
+	if (m_item && m_item->IsVirtualPath())
+	{
+		return std::nullopt;
+	}
+
 	return m_fullPath;
 }
 

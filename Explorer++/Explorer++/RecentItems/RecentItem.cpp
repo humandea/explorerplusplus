@@ -24,6 +24,12 @@ RecentItem::Kind RecentItem::GetKind() const
 	return m_kind;
 }
 
+bool RecentItem::IsVirtualPath() const
+{
+	// See IsPathGUID() in Helper\ShellHelper.cpp, which uses the same check.
+	return m_path.starts_with(L"::");
+}
+
 int RecentItem::GetRank() const
 {
 	return m_rank;

@@ -26,6 +26,10 @@ public:
 	const std::wstring &GetPath() const;
 	Kind GetKind() const;
 
+	// Indicates whether the item is virtual (i.e. non-filesystem). Virtual items have a GUID-style
+	// parsing path (e.g. "::{...}") and don't refer to anything on disk.
+	bool IsVirtualPath() const;
+
 	// Indicates the position of this item in the source list, with lower values indicating more
 	// important items (e.g. items that were visited more recently or more often).
 	int GetRank() const;

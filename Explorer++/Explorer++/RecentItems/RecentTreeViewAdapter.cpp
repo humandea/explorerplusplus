@@ -7,6 +7,7 @@
 #include "RecentItemsIconManager.h"
 #include "RecentTreeNode.h"
 #include "RecentTreeViewNode.h"
+#include "../Helper/ShellHelper.h"
 
 void RecentTreeViewAdapter::Reset(const std::vector<std::unique_ptr<RecentTreeNode>> &roots,
 	RecentItemsIconManager *iconManager)
@@ -47,13 +48,30 @@ void RecentTreeViewAdapter::AddRecentTreeNodes(const RecentTreeNode *recentTreeN
 	auto kind = item ? item->GetKind() : RecentItem::Kind::Folder;
 	auto &path = recentTreeNode->GetFullPath();
 
+	// The name is retrieved from the item's pidl, rather than being derived from the parsing
+	// path, so that items like virtual folders and drive roots are shown with their proper
+	// display names (e.g. "This PC" rather than a GUID-style path). This matches how items are
+	// named in the frequent locations menu. The name derived from the path is used as a fallback.
+	std::wstring nodeText = recentTreeNode->GetName();
+
+	if (item && item->GetPidl())
+	{
+		std::wstring displayName;
+		HRESULT hr = GetDisplayName(item->GetPidl()->Raw(), SHGDN_NORMAL, displayName);
+
+		if (SUCCEEDED(hr))
+		{
+			nodeText = displayName;
+		}
+	}
+
 	// A default icon index is used initially. If the actual icon for the item isn't cached, it
 	// will be retrieved in the background and the node will be updated once it's available.
 	auto cachedIconIndex = iconManager->MaybeGetCachedIconIndex(path, kind);
 	int iconIndex = cachedIconIndex ? *cachedIconIndex : iconManager->GetDefaultIconIndex(kind);
 
-	auto node = std::make_unique<RecentTreeViewNode>(std::move(optionalItem),
-		recentTreeNode->GetName(), path, recentTreeNode->GetRank(), iconIndex);
+	auto node = std::make_unique<RecentTreeViewNode>(std::move(optionalItem), nodeText, path,
+		recentTreeNode->GetRank(), iconIndex);
 
 	if (!cachedIconIndex)
 	{
