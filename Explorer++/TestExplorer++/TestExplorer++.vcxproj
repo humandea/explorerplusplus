@@ -457,6 +457,10 @@
     <ClCompile Include="FileFrequentLocationsRegistryStorageTest.cpp" />
     <ClCompile Include="FileFrequentLocationsXmlStorageTest.cpp" />
     <ClCompile Include="FileHistoryDataSourceTest.cpp" />
+    <ClCompile Include="FileSystemPathStatusCheckerTest.cpp" />
+    <ClCompile Include="FolderFrequentLocationsDataSourceTest.cpp" />
+    <ClCompile Include="FolderHistoryDataSourceTest.cpp" />
+    <ClCompile Include="CompositeRecentItemsDataSourceTest.cpp" />
     <ClCompile Include="RegistryStorageTestHelper.cpp" />
     <ClCompile Include="ResourceTestHelper.cpp" />
     <ClCompile Include="ShellBrowserFake.cpp" />

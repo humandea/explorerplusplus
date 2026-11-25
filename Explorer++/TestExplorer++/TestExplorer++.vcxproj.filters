@@ -68,6 +68,18 @@
     <ClCompile Include="FileHistoryDataSourceTest.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
+    <ClCompile Include="FileSystemPathStatusCheckerTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="FolderFrequentLocationsDataSourceTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="FolderHistoryDataSourceTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="CompositeRecentItemsDataSourceTest.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
     <ClCompile Include="RecentItemsTreeDelegateTest.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>

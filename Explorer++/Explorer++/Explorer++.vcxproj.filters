@@ -520,6 +520,9 @@
     <ClCompile Include="ModelessDialogHelper.cpp">
       <Filter>Dialog Support</Filter>
     </ClCompile>
+    <ClCompile Include="RecentItems\CompositeRecentItemsDataSource.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
     <ClCompile Include="RecentItems\DebugRecentItemsDataSource.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
@@ -527,6 +530,15 @@
       <Filter>Recent Items</Filter>
     </ClCompile>
     <ClCompile Include="RecentItems\FileHistoryDataSource.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="RecentItems\FileSystemPathStatusChecker.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="RecentItems\FolderFrequentLocationsDataSource.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
+    <ClCompile Include="RecentItems\FolderHistoryDataSource.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
     <ClCompile Include="RecentItems\RecentItem.cpp">
@@ -1602,6 +1614,9 @@
     <ClInclude Include="ModelessDialogHelper.h">
       <Filter>Dialog Support</Filter>
     </ClInclude>
+    <ClInclude Include="RecentItems\CompositeRecentItemsDataSource.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
     <ClInclude Include="RecentItems\DebugRecentItemsDataSource.h">
       <Filter>Recent Items</Filter>
     </ClInclude>
@@ -1609,6 +1624,15 @@
       <Filter>Recent Items</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\FileHistoryDataSource.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\FileSystemPathStatusChecker.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\FolderFrequentLocationsDataSource.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\FolderHistoryDataSource.h">
       <Filter>Recent Items</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\FeatureVersion.h">

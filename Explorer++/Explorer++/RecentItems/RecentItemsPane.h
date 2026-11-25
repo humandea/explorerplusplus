@@ -19,11 +19,13 @@
 
 class AppServices;
 class BrowserWindow;
-class DebugRecentItemsDataSource;
+class FileSystemPathStatusChecker;
 class IconFetcher;
+class RecentItemsDataSource;
 class RecentItemsIconManager;
 class RecentItemsPaneView;
 class RecentTreeViewAdapter;
+class RecentTreeNode;
 
 // Manages the recent items pane: the tree, the mode toggle and the interaction with the rest of
 // the application.
@@ -48,11 +50,24 @@ private:
 
 	std::optional<PidlAbsolute> MaybeGetPidlForNode(const RecentTreeViewNode *node) const;
 
+	std::unique_ptr<RecentItemsDataSource> CreateDataSourceForMode(RecentItemsPaneMode mode) const;
+	void UpdateDataSource();
+
 	void BuildTree();
 	void ExpandAllNodes(TreeViewNode *node);
+	std::vector<std::wstring> GetExpandedNodePaths();
+	std::optional<std::wstring> MaybeGetSelectedNodePath() const;
+	void RestoreTreeState(const std::vector<std::unique_ptr<RecentTreeNode>> &roots,
+		const std::vector<std::wstring> &expandedPaths,
+		const std::optional<std::wstring> &selectedPath);
+	void RestoreTreeStateForNode(const RecentTreeNode *recentTreeNode,
+		const std::vector<std::wstring> &expandedPaths,
+		const std::optional<std::wstring> &selectedPath);
 	void UpdateTreeColors();
 	void OnThemeUpdated(Theme newTheme);
 	void OnModeChanged(RecentItemsPaneMode mode);
+	void OnDataSourceChanged();
+	void OnPathStatusesChanged();
 	void OnShowFilesChanged(bool showFiles);
 
 	RecentItemsPaneView *const m_view;
@@ -65,10 +80,12 @@ private:
 	std::unique_ptr<RecentItemsIconManager> m_iconManager;
 	std::unique_ptr<RecentTreeViewAdapter> m_adapter;
 	std::unique_ptr<RecentItemsPaneToolbar> m_toolbar;
-	std::unique_ptr<DebugRecentItemsDataSource> m_dataSource;
+	std::unique_ptr<RecentItemsDataSource> m_dataSource;
+	std::unique_ptr<FileSystemPathStatusChecker> m_pathStatusChecker;
 	TreeView m_treeView;
 	RecentItemsTreeDelegate m_delegate;
 	MainFontSetter m_fontSetter;
 
 	std::vector<boost::signals2::scoped_connection> m_connections;
+	std::vector<boost::signals2::scoped_connection> m_dataSourceConnections;
 };

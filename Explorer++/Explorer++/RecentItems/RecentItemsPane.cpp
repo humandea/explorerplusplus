@@ -7,12 +7,20 @@
 #include "AppServices.h"
 #include "BrowserPane.h"
 #include "BrowserWindow.h"
+#include "CompositeRecentItemsDataSource.h"
 #include "Config.h"
-#include "DebugRecentItemsDataSource.h"
+#include "FileFrequentLocationsDataSource.h"
+#include "FileFrequentLocationsModel.h"
+#include "FileHistoryDataSource.h"
+#include "FileHistoryModel.h"
+#include "FileSystemPathStatusChecker.h"
+#include "FolderFrequentLocationsDataSource.h"
+#include "FolderHistoryDataSource.h"
 #include "LabelEditHandler.h"
 #include "NavigationHelper.h"
 #include "PlatformContext.h"
 #include "PopupMenuView.h"
+#include "RecentItemsDataSource.h"
 #include "RecentItemsIconManager.h"
 #include "RecentItemsPaneView.h"
 #include "RecentTreeBuilder.h"
@@ -67,11 +75,11 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_connections.push_back(m_appServices->GetConfig()->theme.addObserver(
 		std::bind_front(&RecentItemsPane::OnThemeUpdated, this)));
 
-#ifdef _DEBUG
-	// The dummy data source is only compiled into debug builds, so it's only used here.
-	m_dataSource = std::make_unique<DebugRecentItemsDataSource>();
-#endif
+	m_pathStatusChecker = std::make_unique<FileSystemPathStatusChecker>(view->GetHWND());
+	m_connections.push_back(m_pathStatusChecker->AddStatusChangedObserver(
+		std::bind_front(&RecentItemsPane::OnPathStatusesChanged, this)));
 
+	UpdateDataSource();
 	BuildTree();
 }
 
@@ -96,14 +104,50 @@ HWND RecentItemsPane::CreateTreeView(HWND parent)
 	return hwnd;
 }
 
-void RecentItemsPane::BuildTree()
+std::unique_ptr<RecentItemsDataSource> RecentItemsPane::CreateDataSourceForMode(
+	RecentItemsPaneMode mode) const
 {
-#ifdef _DEBUG
-	if (!m_dataSource)
+	switch (mode)
 	{
-		return;
+	case RecentItemsPaneMode::History:
+	{
+		std::vector<std::unique_ptr<RecentItemsDataSource>> sources;
+		sources.push_back(
+			std::make_unique<FolderHistoryDataSource>(m_appServices->GetHistoryModel()));
+		sources.push_back(
+			std::make_unique<FileHistoryDataSource>(m_appServices->GetFileHistoryModel()));
+		return std::make_unique<CompositeRecentItemsDataSource>(std::move(sources));
 	}
 
+	case RecentItemsPaneMode::FrequentLocations:
+	{
+		std::vector<std::unique_ptr<RecentItemsDataSource>> sources;
+		sources.push_back(std::make_unique<FolderFrequentLocationsDataSource>(
+			m_appServices->GetFrequentLocationsModel()));
+		sources.push_back(std::make_unique<FileFrequentLocationsDataSource>(
+			m_appServices->GetFileFrequentLocationsModel()));
+		return std::make_unique<CompositeRecentItemsDataSource>(std::move(sources));
+	}
+
+	default:
+		LOG(FATAL) << "Recent items pane mode value not found";
+		__assume(0);
+	}
+}
+
+void RecentItemsPane::UpdateDataSource()
+{
+	// The connections to the previous data source are dropped here, since the previous source is
+	// replaced below (and destroyed if nothing else references it).
+	m_dataSourceConnections.clear();
+	m_dataSource = CreateDataSourceForMode(m_mode);
+
+	m_dataSourceConnections.push_back(m_dataSource->AddChangedObserver(
+		std::bind_front(&RecentItemsPane::OnDataSourceChanged, this)));
+}
+
+void RecentItemsPane::BuildTree()
+{
 	// Rebuilding the tree can change the selection as a side effect, which shouldn't result in a
 	// navigation.
 	m_delegate.SetNavigationSuppressed(true);
@@ -116,14 +160,26 @@ void RecentItemsPane::BuildTree()
 			[](const RecentItem &item) { return item.GetKind() == RecentItem::Kind::File; });
 	}
 
-	auto roots = RecentTreeBuilder::Build(items);
+	// The expansion state and selection are captured before the tree is rebuilt, so that they can
+	// be restored afterwards.
+	auto expandedPaths = GetExpandedNodePaths();
+	auto selectedPath = MaybeGetSelectedNodePath();
+	bool firstBuild = m_adapter->GetRoot()->GetChildren().empty();
+
+	auto roots = RecentTreeBuilder::Build(items, m_pathStatusChecker.get());
 	m_adapter->Reset(roots, m_iconManager.get());
 
-	// The tree starts fully expanded.
-	ExpandAllNodes(m_adapter->GetRoot());
+	if (firstBuild)
+	{
+		// The tree starts fully expanded.
+		ExpandAllNodes(m_adapter->GetRoot());
+	}
+	else
+	{
+		RestoreTreeState(roots, expandedPaths, selectedPath);
+	}
 
 	m_delegate.SetNavigationSuppressed(false);
-#endif
 }
 
 void RecentItemsPane::ExpandAllNodes(TreeViewNode *node)
@@ -132,6 +188,72 @@ void RecentItemsPane::ExpandAllNodes(TreeViewNode *node)
 	{
 		m_treeView.ExpandNode(child.get());
 		ExpandAllNodes(child.get());
+	}
+}
+
+std::vector<std::wstring> RecentItemsPane::GetExpandedNodePaths()
+{
+	std::vector<std::wstring> paths;
+
+	for (const auto *node : m_treeView.GetExpandedNodes())
+	{
+		// All nodes in the tree are RecentTreeViewNode instances (the root node is never
+		// expanded).
+		auto *recentNode = static_cast<const RecentTreeViewNode *>(node);
+		paths.push_back(recentNode->GetFullPath());
+	}
+
+	return paths;
+}
+
+std::optional<std::wstring> RecentItemsPane::MaybeGetSelectedNodePath() const
+{
+	const auto *node = m_treeView.GetSelectedNode();
+
+	if (!node)
+	{
+		return std::nullopt;
+	}
+
+	return static_cast<const RecentTreeViewNode *>(node)->GetFullPath();
+}
+
+void RecentItemsPane::RestoreTreeState(const std::vector<std::unique_ptr<RecentTreeNode>> &roots,
+	const std::vector<std::wstring> &expandedPaths, const std::optional<std::wstring> &selectedPath)
+{
+	for (const auto &root : roots)
+	{
+		RestoreTreeStateForNode(root.get(), expandedPaths, selectedPath);
+	}
+}
+
+void RecentItemsPane::RestoreTreeStateForNode(const RecentTreeNode *recentTreeNode,
+	const std::vector<std::wstring> &expandedPaths, const std::optional<std::wstring> &selectedPath)
+{
+	auto *viewNode = m_adapter->MaybeGetNodeForRecentTreeNode(recentTreeNode);
+
+	if (viewNode)
+	{
+		const auto &path = recentTreeNode->GetFullPath();
+
+		auto expanded = std::any_of(expandedPaths.begin(), expandedPaths.end(),
+			[&path](const std::wstring &expandedPath)
+			{ return _wcsicmp(expandedPath.c_str(), path.c_str()) == 0; });
+
+		if (expanded && !recentTreeNode->GetChildren().empty())
+		{
+			m_treeView.ExpandNode(viewNode);
+		}
+
+		if (selectedPath && _wcsicmp(selectedPath->c_str(), path.c_str()) == 0)
+		{
+			m_treeView.SelectNode(viewNode);
+		}
+	}
+
+	for (const auto &child : recentTreeNode->GetChildren())
+	{
+		RestoreTreeStateForNode(child.get(), expandedPaths, selectedPath);
 	}
 }
 
@@ -153,8 +275,21 @@ void RecentItemsPane::OnModeChanged(RecentItemsPaneMode mode)
 {
 	m_mode = mode;
 
-	// The data source associated with the mode will be switched when the real data sources are
-	// connected. For now, the mode is only tracked.
+	// The tree is rebuilt from the data source associated with the new mode.
+	UpdateDataSource();
+	BuildTree();
+}
+
+void RecentItemsPane::OnDataSourceChanged()
+{
+	BuildTree();
+}
+
+void RecentItemsPane::OnPathStatusesChanged()
+{
+	// The tree is rebuilt so that items whose paths have been confirmed to be deleted are removed
+	// (and items that have come back are added back).
+	BuildTree();
 }
 
 void RecentItemsPane::OnShowFilesChanged(bool showFiles)
