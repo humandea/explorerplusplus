@@ -7,9 +7,12 @@
 #include "RecentItemsPaneMode.h"
 #include "ResourceHelper.h"
 #include "ToolbarViewBase.h"
+#include <boost/signals2.hpp>
 #include <wil/resource.h>
 #include <functional>
+#include <vector>
 
+struct Config;
 class RecentItemsPaneToolbarView;
 class ResourceLoader;
 class ToolbarButton;
@@ -27,7 +30,7 @@ public:
 
 	RecentItemsPaneToolbar(RecentItemsPaneToolbarView *toolbarView,
 		RecentItemsPaneToolbarView *fileToolbarView, const ResourceLoader *resourceLoader,
-		RecentItemsPaneMode initialMode, bool initialShowFiles,
+		const Config *config, RecentItemsPaneMode initialMode, bool initialShowFiles,
 		ModeChangedCallback modeChangedCallback, ShowFilesChangedCallback showFilesChangedCallback);
 
 	RecentItemsPaneMode GetMode() const;
@@ -85,7 +88,13 @@ private:
 	void OnModeButtonClicked(RecentItemsPaneMode mode);
 	void OnFileToggleButtonClicked(bool showFiles);
 	void SetShowFiles(bool showFiles);
+	void CreateImageLists(const ResourceLoader *resourceLoader, UINT dpi);
+	void SetToolbarImageList();
+	void OnUseLargeToolbarIconsUpdated(BOOL newValue);
 
+	RecentItemsPaneToolbarView *m_toolbarView = nullptr;
+	RecentItemsPaneToolbarView *m_fileToolbarView = nullptr;
+	const Config *m_config = nullptr;
 	RecentItemsPaneMode m_mode;
 	bool m_showFiles;
 	ModeChangedCallback m_modeChangedCallback;
@@ -93,6 +102,9 @@ private:
 	ModeButton *m_historyButton = nullptr;
 	ModeButton *m_frequentLocationsButton = nullptr;
 	FileToggleButton *m_fileToggleButton = nullptr;
-	wil::unique_himagelist m_imageList;
+	int m_fileGrayscaleImageIndex = -1;
+	wil::unique_himagelist m_imageListSmall;
+	wil::unique_himagelist m_imageListLarge;
 	IconImageListMapping m_imageListMappings;
+	std::vector<boost::signals2::scoped_connection> m_connections;
 };

@@ -52,8 +52,8 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_adapter = std::make_unique<RecentTreeViewAdapter>();
 
 	m_toolbar = std::make_unique<RecentItemsPaneToolbar>(view->GetToolbarView(),
-		view->GetFileToolbarView(), appServices->GetResourceLoader(), m_mode, m_showFiles,
-		std::bind_front(&RecentItemsPane::OnModeChanged, this),
+		view->GetFileToolbarView(), appServices->GetResourceLoader(), appServices->GetConfig(),
+		m_mode, m_showFiles, std::bind_front(&RecentItemsPane::OnModeChanged, this),
 		std::bind_front(&RecentItemsPane::OnShowFilesChanged, this));
 
 	m_treeView.SetAdapter(m_adapter.get());
