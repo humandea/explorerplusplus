@@ -57,6 +57,10 @@ public:
 	void SetImageList(wil::unique_himagelist imageList);
 	TreeViewNode *GetSelectedNode();
 	const TreeViewNode *GetSelectedNode() const;
+
+	// Returns nullptr if no node is selected.
+	TreeViewNode *MaybeGetSelectedNode();
+	const TreeViewNode *MaybeGetSelectedNode() const;
 	void SelectNode(const TreeViewNode *node);
 	void StartRenamingNode(const TreeViewNode *node);
 	void CancelRenaming();

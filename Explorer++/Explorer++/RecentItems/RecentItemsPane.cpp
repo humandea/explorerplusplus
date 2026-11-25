@@ -208,7 +208,7 @@ std::vector<std::wstring> RecentItemsPane::GetExpandedNodePaths()
 
 std::optional<std::wstring> RecentItemsPane::MaybeGetSelectedNodePath() const
 {
-	const auto *node = m_treeView.GetSelectedNode();
+	const auto *node = m_treeView.MaybeGetSelectedNode();
 
 	if (!node)
 	{

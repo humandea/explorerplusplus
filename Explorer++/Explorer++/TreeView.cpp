@@ -755,8 +755,25 @@ TreeViewNode *TreeView::GetSelectedNode()
 
 const TreeViewNode *TreeView::GetSelectedNode() const
 {
+	auto *selectedNode = MaybeGetSelectedNode();
+	CHECK(selectedNode);
+	return selectedNode;
+}
+
+TreeViewNode *TreeView::MaybeGetSelectedNode()
+{
+	return const_cast<TreeViewNode *>(std::as_const(*this).MaybeGetSelectedNode());
+}
+
+const TreeViewNode *TreeView::MaybeGetSelectedNode() const
+{
 	auto selectedHandle = TreeView_GetSelection(GetHWND());
-	CHECK(selectedHandle);
+
+	if (!selectedHandle)
+	{
+		return nullptr;
+	}
+
 	return GetNodeForHandle(selectedHandle);
 }
 
