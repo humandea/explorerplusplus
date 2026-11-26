@@ -53,6 +53,10 @@ public:
 	void SetAdapter(TreeViewAdapter *adapter);
 	void SetDelegate(TreeViewDelegate *delegate);
 
+	// Disables the ability to collapse nodes (e.g. via the expander button or the keyboard).
+	// Expanding nodes is still allowed, both by the user and programmatically.
+	void SetNodeCollapsingDisabled(bool disabled);
+
 	void AddExtendedStyles(DWORD styles);
 	void SetImageList(wil::unique_himagelist imageList);
 	TreeViewNode *GetSelectedNode();
@@ -140,6 +144,7 @@ private:
 	TreeViewDelegate m_noOpDelegate;
 	TreeViewDelegate *m_delegate = &m_noOpDelegate;
 	const KeyboardState *const m_keyboardState;
+	bool m_nodeCollapsingDisabled = false;
 	LabelEditHandlerFactory m_labelEditHandlerFactory;
 	wil::unique_himagelist m_imageList;
 	wil::unique_hfont m_secondaryFont;

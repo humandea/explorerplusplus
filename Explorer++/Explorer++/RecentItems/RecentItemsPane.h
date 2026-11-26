@@ -55,14 +55,9 @@ private:
 
 	void BuildTree();
 	void ExpandAllNodes(TreeViewNode *node);
-	std::vector<std::wstring> GetExpandedNodePaths();
 	std::optional<std::wstring> MaybeGetSelectedNodePath() const;
-	void RestoreTreeState(const std::vector<std::unique_ptr<RecentTreeNode>> &roots,
-		const std::vector<std::wstring> &expandedPaths,
-		const std::optional<std::wstring> &selectedPath);
-	void RestoreTreeStateForNode(const RecentTreeNode *recentTreeNode,
-		const std::vector<std::wstring> &expandedPaths,
-		const std::optional<std::wstring> &selectedPath);
+	bool MaybeSelectNodeForPath(const RecentTreeNode *recentTreeNode,
+		const std::wstring &selectedPath);
 	void UpdateTreeColors();
 	void OnThemeUpdated(Theme newTheme);
 	void OnModeChanged(RecentItemsPaneMode mode);

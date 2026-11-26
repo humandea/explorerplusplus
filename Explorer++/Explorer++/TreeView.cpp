@@ -62,6 +62,11 @@ void TreeView::SetDelegate(TreeViewDelegate *delegate)
 	m_delegate = delegate ? delegate : &m_noOpDelegate;
 }
 
+void TreeView::SetNodeCollapsingDisabled(bool disabled)
+{
+	m_nodeCollapsingDisabled = disabled;
+}
+
 void TreeView::AddExtendedStyles(DWORD styles)
 {
 	TreeView_SetExtendedStyle(GetHWND(), styles, styles);
@@ -323,8 +328,19 @@ LRESULT TreeView::ParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 				break;
 
 			case TVN_ITEMEXPANDING:
-				OnNodeExpanding(reinterpret_cast<NMTREEVIEW *>(lParam));
-				break;
+			{
+				auto *notifyInfo = reinterpret_cast<NMTREEVIEW *>(lParam);
+
+				if (m_nodeCollapsingDisabled && notifyInfo->action != TVE_EXPAND)
+				{
+					// Collapsing is disabled, so the collapse is prevented. Expanding is still
+					// allowed.
+					return TRUE;
+				}
+
+				OnNodeExpanding(notifyInfo);
+			}
+			break;
 
 			case TVN_KEYDOWN:
 				return OnKeyDown(reinterpret_cast<NMTVKEYDOWN *>(lParam));

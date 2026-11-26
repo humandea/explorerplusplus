@@ -57,6 +57,9 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 
 	m_treeView.AddExtendedStyles(TVS_EX_DOUBLEBUFFER);
 
+	// The tree is always fully expanded, so nodes can't be collapsed by the user.
+	m_treeView.SetNodeCollapsingDisabled(true);
+
 	m_adapter = std::make_unique<RecentTreeViewAdapter>();
 
 	m_toolbar = std::make_unique<RecentItemsPaneToolbar>(view->GetToolbarView(),
@@ -160,23 +163,26 @@ void RecentItemsPane::BuildTree()
 			[](const RecentItem &item) { return item.GetKind() == RecentItem::Kind::File; });
 	}
 
-	// The expansion state and selection are captured before the tree is rebuilt, so that they can
-	// be restored afterwards.
-	auto expandedPaths = GetExpandedNodePaths();
+	// The selection is captured before the tree is rebuilt, so that it can be restored afterwards.
 	auto selectedPath = MaybeGetSelectedNodePath();
-	bool firstBuild = m_adapter->GetRoot()->GetChildren().empty();
 
 	auto roots = RecentTreeBuilder::Build(items, m_pathStatusChecker.get());
 	m_adapter->Reset(roots, m_iconManager.get());
 
-	if (firstBuild)
+	// The tree is always fully expanded (node collapsing is disabled), so the expansion state
+	// doesn't need to be preserved across rebuilds. Any nodes added as part of a rebuild are
+	// therefore expanded as well, as long as they have children.
+	ExpandAllNodes(m_adapter->GetRoot());
+
+	if (selectedPath)
 	{
-		// The tree starts fully expanded.
-		ExpandAllNodes(m_adapter->GetRoot());
-	}
-	else
-	{
-		RestoreTreeState(roots, expandedPaths, selectedPath);
+		for (const auto &root : roots)
+		{
+			if (MaybeSelectNodeForPath(root.get(), *selectedPath))
+			{
+				break;
+			}
+		}
 	}
 
 	m_delegate.SetNavigationSuppressed(false);
@@ -191,21 +197,6 @@ void RecentItemsPane::ExpandAllNodes(TreeViewNode *node)
 	}
 }
 
-std::vector<std::wstring> RecentItemsPane::GetExpandedNodePaths()
-{
-	std::vector<std::wstring> paths;
-
-	for (const auto *node : m_treeView.GetExpandedNodes())
-	{
-		// All nodes in the tree are RecentTreeViewNode instances (the root node is never
-		// expanded).
-		auto *recentNode = static_cast<const RecentTreeViewNode *>(node);
-		paths.push_back(recentNode->GetFullPath());
-	}
-
-	return paths;
-}
-
 std::optional<std::wstring> RecentItemsPane::MaybeGetSelectedNodePath() const
 {
 	const auto *node = m_treeView.MaybeGetSelectedNode();
@@ -218,43 +209,30 @@ std::optional<std::wstring> RecentItemsPane::MaybeGetSelectedNodePath() const
 	return static_cast<const RecentTreeViewNode *>(node)->GetFullPath();
 }
 
-void RecentItemsPane::RestoreTreeState(const std::vector<std::unique_ptr<RecentTreeNode>> &roots,
-	const std::vector<std::wstring> &expandedPaths, const std::optional<std::wstring> &selectedPath)
+// Attempts to select the node with the specified path, searching the tree recursively. Returns
+// true (stopping the search) once the node has been selected.
+bool RecentItemsPane::MaybeSelectNodeForPath(const RecentTreeNode *recentTreeNode,
+	const std::wstring &selectedPath)
 {
-	for (const auto &root : roots)
+	const auto &path = recentTreeNode->GetFullPath();
+
+	if (_wcsicmp(path.c_str(), selectedPath.c_str()) == 0)
 	{
-		RestoreTreeStateForNode(root.get(), expandedPaths, selectedPath);
-	}
-}
-
-void RecentItemsPane::RestoreTreeStateForNode(const RecentTreeNode *recentTreeNode,
-	const std::vector<std::wstring> &expandedPaths, const std::optional<std::wstring> &selectedPath)
-{
-	auto *viewNode = m_adapter->MaybeGetNodeForRecentTreeNode(recentTreeNode);
-
-	if (viewNode)
-	{
-		const auto &path = recentTreeNode->GetFullPath();
-
-		auto expanded = std::any_of(expandedPaths.begin(), expandedPaths.end(),
-			[&path](const std::wstring &expandedPath)
-			{ return _wcsicmp(expandedPath.c_str(), path.c_str()) == 0; });
-
-		if (expanded && !recentTreeNode->GetChildren().empty())
-		{
-			m_treeView.ExpandNode(viewNode);
-		}
-
-		if (selectedPath && _wcsicmp(selectedPath->c_str(), path.c_str()) == 0)
-		{
-			m_treeView.SelectNode(viewNode);
-		}
+		auto *viewNode = m_adapter->MaybeGetNodeForRecentTreeNode(recentTreeNode);
+		CHECK(viewNode);
+		m_treeView.SelectNode(viewNode);
+		return true;
 	}
 
 	for (const auto &child : recentTreeNode->GetChildren())
 	{
-		RestoreTreeStateForNode(child.get(), expandedPaths, selectedPath);
+		if (MaybeSelectNodeForPath(child.get(), selectedPath))
+		{
+			return true;
+		}
 	}
+
+	return false;
 }
 
 void RecentItemsPane::UpdateTreeColors()
