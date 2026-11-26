@@ -22,7 +22,14 @@ std::vector<RecentItem> CompositeRecentItemsDataSource::GetItems() const
 
 	for (const auto &source : m_sources)
 	{
-		for (const auto &item : source->GetItems())
+		auto sourceItems = source->GetItems();
+
+		if (sourceItems.size() > MAX_ITEMS_PER_SOURCE)
+		{
+			sourceItems.erase(sourceItems.begin() + MAX_ITEMS_PER_SOURCE, sourceItems.end());
+		}
+
+		for (const auto &item : sourceItems)
 		{
 			items.emplace_back(item.GetPath(), item.GetKind(), rank++, item.GetPidl());
 		}

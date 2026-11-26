@@ -16,6 +16,10 @@
 // ranked sequentially. That means that among the children of any folder, folders (which come from
 // an earlier source) will sort above files, with each group in the order in which it's stored by
 // its source.
+//
+// A limited number of items is taken from each source (MAX_ITEMS_PER_SOURCE), to keep the tree
+// manageable. The limit is applied per source, rather than to the merged list, so that items from
+// a later source (i.e. files) aren't crowded out by items from an earlier one.
 class CompositeRecentItemsDataSource : public RecentItemsDataSource
 {
 public:
@@ -27,6 +31,10 @@ public:
 		const ChangedSignal::slot_type &observer) override;
 
 private:
+	// The maximum number of items taken from each source. This matches the limit the frequent
+	// locations menu applies to its own list.
+	static constexpr int MAX_ITEMS_PER_SOURCE = 10;
+
 	std::vector<std::unique_ptr<RecentItemsDataSource>> m_sources;
 	ChangedSignal m_changedSignal;
 	std::vector<boost::signals2::scoped_connection> m_connections;
