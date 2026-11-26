@@ -33,6 +33,7 @@ public:
 
 	void SetTreeView(HWND treeView);
 	void SetResizedCallback(ResizedCallback callback);
+	void SetCaptionText(const std::wstring &text);
 
 private:
 	static constexpr WCHAR CLASS_NAME[] = L"Explorer++RecentItemsPaneWindowClass";
@@ -77,7 +78,7 @@ private:
 
 	RecentItemsPaneToolbarView m_toolbarView;
 	RecentItemsPaneToolbarView m_fileToolbarView;
-	const std::wstring m_captionText;
+	std::wstring m_captionText;
 	const ThemeManager *const m_themeManager;
 	HWND m_treeView = nullptr;
 	HFONT m_font = nullptr;

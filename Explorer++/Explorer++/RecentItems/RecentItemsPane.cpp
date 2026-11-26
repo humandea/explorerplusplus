@@ -17,6 +17,7 @@
 #include "FolderFrequentLocationsDataSource.h"
 #include "FolderHistoryDataSource.h"
 #include "LabelEditHandler.h"
+#include "MainResource.h"
 #include "NavigationHelper.h"
 #include "PlatformContext.h"
 #include "PopupMenuView.h"
@@ -26,6 +27,7 @@
 #include "RecentTreeBuilder.h"
 #include "RecentTreeViewAdapter.h"
 #include "RecentTreeViewNode.h"
+#include "ResourceLoader.h"
 #include "Runtime.h"
 #include "ShellBrowser/NavigateParams.h"
 #include "ShellBrowser/ShellBrowserImpl.h"
@@ -73,6 +75,8 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 
 	m_view->SetTreeView(m_treeView.GetHWND());
 	m_view->SetResizedCallback(std::move(resizedCallback));
+
+	UpdateCaptionText();
 
 	UpdateTreeColors();
 
@@ -270,6 +274,17 @@ void RecentItemsPane::UpdateTreeColors()
 	TreeView_SetTextColor(m_treeView.GetHWND(), colorProvider->GetTextColor());
 }
 
+void RecentItemsPane::UpdateCaptionText()
+{
+	auto *resourceLoader = m_appServices->GetResourceLoader();
+	auto baseText = resourceLoader->LoadString(IDS_RECENT_ITEMS_WINDOW_TEXT);
+	auto modeText = resourceLoader->LoadString(m_mode == RecentItemsPaneMode::History
+			? IDS_RECENT_ITEMS_PANE_HISTORY
+			: IDS_RECENT_ITEMS_PANE_FREQUENT_LOCATIONS);
+
+	m_view->SetCaptionText(baseText + L" - " + modeText);
+}
+
 void RecentItemsPane::OnThemeUpdated(Theme newTheme)
 {
 	UNREFERENCED_PARAMETER(newTheme);
@@ -280,6 +295,8 @@ void RecentItemsPane::OnThemeUpdated(Theme newTheme)
 void RecentItemsPane::OnModeChanged(RecentItemsPaneMode mode)
 {
 	m_mode = mode;
+
+	UpdateCaptionText();
 
 	// The tree is rebuilt from the data source associated with the new mode.
 	UpdateDataSource();

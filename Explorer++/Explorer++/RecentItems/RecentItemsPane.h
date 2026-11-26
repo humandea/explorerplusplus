@@ -65,6 +65,7 @@ private:
 	bool RecentItemsListsEqual(const std::vector<RecentItem> &first,
 		const std::vector<RecentItem> &second) const;
 	void UpdateTreeColors();
+	void UpdateCaptionText();
 	void OnThemeUpdated(Theme newTheme);
 	void OnModeChanged(RecentItemsPaneMode mode);
 	void OnDataSourceChanged();

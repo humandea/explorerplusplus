@@ -79,6 +79,12 @@ RecentItemsPaneToolbarView *RecentItemsPaneView::GetFileToolbarView()
 	return &m_fileToolbarView;
 }
 
+void RecentItemsPaneView::SetCaptionText(const std::wstring &text)
+{
+	m_captionText = text;
+	OnCaptionMetricsChanged();
+}
+
 LRESULT RecentItemsPaneView::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	switch (msg)
