@@ -34,6 +34,9 @@ public:
 	int GetRank() const;
 	const std::wstring &GetFullPath() const;
 
+	// Updates the rank of the node. Note that the node is deliberately not repositioned here; the
+	// caller is responsible for repositioning it (once all rank updates have been applied).
+	void SetRank(int rank);
 	void SetIconIndex(int iconIndex);
 
 	WeakPtr<RecentTreeViewNode> GetWeakPtr();
@@ -42,7 +45,7 @@ private:
 	std::optional<RecentItem> m_item;
 	const std::wstring m_text;
 	const std::wstring m_fullPath;
-	const int m_rank;
+	int m_rank;
 	int m_iconIndex;
 
 	WeakPtrFactory<RecentTreeViewNode> m_weakPtrFactory{ this };

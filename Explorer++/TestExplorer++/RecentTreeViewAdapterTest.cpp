@@ -143,4 +143,108 @@ TEST_F(RecentTreeViewAdapterTest, ResetReplacesExistingNodes)
 	EXPECT_THAT(GetChildNames(uiNode), ElementsAre(L"main.cpp", L"widgets", L"themes", L"main.h"));
 }
 
+class RecentTreeViewAdapterUpdateTest : public Test
+{
+protected:
+	RecentTreeViewAdapterUpdateTest() : m_iconManager(&m_iconFetcher, 16, 16)
+	{
+	}
+
+	void UpdateTree(const std::vector<std::wstring> &paths)
+	{
+		std::vector<RecentItem> items;
+		int rank = 0;
+
+		for (const auto &path : paths)
+		{
+			items.emplace_back(path, RecentItem::Kind::Folder, rank++);
+		}
+
+		auto roots = RecentTreeBuilder::Build(items, nullptr);
+		m_adapter.Update(roots, &m_iconManager);
+	}
+
+	IconFetcherFake m_iconFetcher;
+	RecentItemsIconManager m_iconManager;
+	RecentTreeViewAdapter m_adapter;
+};
+
+TEST_F(RecentTreeViewAdapterUpdateTest, UpdateWithNoChangesPreservesNodes)
+{
+	UpdateTree({ L"C:\\A", L"C:\\A\\B" });
+
+	auto *nodeA = FindNode(m_adapter.GetRoot(), L"C:\\A");
+	ASSERT_NE(nodeA, nullptr);
+
+	int numAdded = 0;
+	int numRemoved = 0;
+	int numMoved = 0;
+	m_adapter.nodeAddedSignal.AddObserver([&numAdded](TreeViewNode *) { numAdded++; });
+	m_adapter.nodeRemovedSignal.AddObserver([&numRemoved](TreeViewNode *) { numRemoved++; });
+	m_adapter.nodeMovedSignal.AddObserver([&numMoved](TreeViewNode *, const TreeViewNode *, size_t,
+											  const TreeViewNode *, size_t) { numMoved++; });
+
+	UpdateTree({ L"C:\\A", L"C:\\A\\B" });
+
+	EXPECT_EQ(numAdded, 0);
+	EXPECT_EQ(numRemoved, 0);
+	EXPECT_EQ(numMoved, 0);
+
+	// The existing nodes should have been preserved (rather than being removed and re-added).
+	EXPECT_EQ(FindNode(m_adapter.GetRoot(), L"C:\\A"), nodeA);
+}
+
+TEST_F(RecentTreeViewAdapterUpdateTest, UpdateAddsAndRemovesNodes)
+{
+	UpdateTree({ L"C:\\A" });
+
+	int numAdded = 0;
+	int numRemoved = 0;
+	m_adapter.nodeAddedSignal.AddObserver([&numAdded](TreeViewNode *) { numAdded++; });
+	m_adapter.nodeRemovedSignal.AddObserver([&numRemoved](TreeViewNode *) { numRemoved++; });
+
+	UpdateTree({ L"C:\\A", L"C:\\B" });
+
+	EXPECT_EQ(numAdded, 1);
+	EXPECT_EQ(numRemoved, 0);
+	ASSERT_NE(FindNode(m_adapter.GetRoot(), L"C:\\B"), nullptr);
+
+	UpdateTree({ L"C:\\A" });
+
+	EXPECT_EQ(numAdded, 1);
+	EXPECT_EQ(numRemoved, 1);
+	EXPECT_EQ(FindNode(m_adapter.GetRoot(), L"C:\\B"), nullptr);
+}
+
+TEST_F(RecentTreeViewAdapterUpdateTest, UpdateReParentsNodes)
+{
+	// With X untracked, Y is a root node.
+	UpdateTree({ L"C:\\X\\Y" });
+
+	int numMoved = 0;
+	m_adapter.nodeMovedSignal.AddObserver([&numMoved](TreeViewNode *, const TreeViewNode *, size_t,
+											  const TreeViewNode *, size_t) { numMoved++; });
+
+	// Once X is tracked, Y should be moved underneath it.
+	UpdateTree({ L"C:\\X", L"C:\\X\\Y" });
+
+	EXPECT_EQ(numMoved, 1);
+
+	auto *nodeX = FindNode(m_adapter.GetRoot(), L"C:\\X");
+	auto *nodeY = FindNode(m_adapter.GetRoot(), L"C:\\X\\Y");
+	ASSERT_NE(nodeX, nullptr);
+	ASSERT_NE(nodeY, nullptr);
+	EXPECT_EQ(nodeY->GetParent(), nodeX);
+}
+
+TEST_F(RecentTreeViewAdapterUpdateTest, UpdateRepositionsNodesOnRankChange)
+{
+	UpdateTree({ L"C:\\A", L"C:\\B" });
+	EXPECT_THAT(GetChildNames(m_adapter.GetRoot()), ElementsAre(L"A", L"B"));
+
+	// B now has a better rank than A, so the nodes should swap position.
+	UpdateTree({ L"C:\\B", L"C:\\A" });
+	EXPECT_THAT(GetChildNames(m_adapter.GetRoot()), ElementsAre(L"B", L"A"));
+}
+
 #endif

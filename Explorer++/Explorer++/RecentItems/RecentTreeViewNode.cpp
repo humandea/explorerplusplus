@@ -93,6 +93,16 @@ const std::wstring &RecentTreeViewNode::GetFullPath() const
 	return m_fullPath;
 }
 
+void RecentTreeViewNode::SetRank(int rank)
+{
+	if (rank == m_rank)
+	{
+		return;
+	}
+
+	m_rank = rank;
+}
+
 void RecentTreeViewNode::SetIconIndex(int iconIndex)
 {
 	if (iconIndex == m_iconIndex)

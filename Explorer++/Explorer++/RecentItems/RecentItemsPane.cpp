@@ -26,6 +26,7 @@
 #include "RecentTreeBuilder.h"
 #include "RecentTreeViewAdapter.h"
 #include "RecentTreeViewNode.h"
+#include "Runtime.h"
 #include "ShellBrowser/NavigateParams.h"
 #include "ShellBrowser/ShellBrowserImpl.h"
 #include "ShellBrowser/ShellNavigationController.h"
@@ -83,7 +84,7 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 		std::bind_front(&RecentItemsPane::OnPathStatusesChanged, this)));
 
 	UpdateDataSource();
-	BuildTree();
+	BuildTree(false);
 }
 
 RecentItemsPane::~RecentItemsPane() = default;
@@ -151,7 +152,7 @@ void RecentItemsPane::UpdateDataSource()
 		std::bind_front(&RecentItemsPane::OnDataSourceChanged, this)));
 }
 
-void RecentItemsPane::BuildTree()
+void RecentItemsPane::BuildTree(bool force)
 {
 	// Rebuilding the tree can change the selection as a side effect, which shouldn't result in a
 	// navigation.
@@ -165,11 +166,21 @@ void RecentItemsPane::BuildTree()
 			[](const RecentItem &item) { return item.GetKind() == RecentItem::Kind::File; });
 	}
 
+	// If the visible items haven't changed, the tree doesn't need to be rebuilt. Note that
+	// status-driven rebuilds are always performed: deleted paths are excluded from the tree, but
+	// they're still part of the item list, so an unchanged item list doesn't imply an unchanged
+	// tree.
+	if (!force && m_lastBuiltItems && RecentItemsListsEqual(items, *m_lastBuiltItems))
+	{
+		m_delegate.SetNavigationSuppressed(false);
+		return;
+	}
+
 	// The selection is captured before the tree is rebuilt, so that it can be restored afterwards.
 	auto selectedPath = MaybeGetSelectedNodePath();
 
 	auto roots = RecentTreeBuilder::Build(items, m_pathStatusChecker.get());
-	m_adapter->Reset(roots, m_iconManager.get());
+	m_adapter->Update(roots, m_iconManager.get());
 
 	// The tree is always fully expanded (node collapsing is disabled), so the expansion state
 	// doesn't need to be preserved across rebuilds. Any nodes added as part of a rebuild are
@@ -187,7 +198,22 @@ void RecentItemsPane::BuildTree()
 		}
 	}
 
+	if (!m_treeView.MaybeGetSelectedNode())
+	{
+		// Nothing is selected (e.g. because the previously selected node was removed). A
+		// selection is restored here, since the tree is expected to always have a selection (the
+		// first node added to an empty tree is selected automatically).
+		const auto &rootChildren = m_adapter->GetRoot()->GetChildren();
+
+		if (!rootChildren.empty())
+		{
+			m_treeView.SelectNode(rootChildren.front().get());
+		}
+	}
+
 	m_delegate.SetNavigationSuppressed(false);
+
+	m_lastBuiltItems = std::move(items);
 }
 
 void RecentItemsPane::ExpandAllNodes(TreeViewNode *node)
@@ -257,26 +283,91 @@ void RecentItemsPane::OnModeChanged(RecentItemsPaneMode mode)
 
 	// The tree is rebuilt from the data source associated with the new mode.
 	UpdateDataSource();
-	BuildTree();
+	ScheduleRebuild(true);
 }
 
 void RecentItemsPane::OnDataSourceChanged()
 {
-	BuildTree();
+	ScheduleRebuild(false);
 }
 
 void RecentItemsPane::OnPathStatusesChanged()
 {
 	// The tree is rebuilt so that items whose paths have been confirmed to be deleted are removed
-	// (and items that have come back are added back).
-	BuildTree();
+	// (and items that have come back are added back). Deleted paths are excluded from the tree
+	// but not from the item list, so this rebuild is always performed, even when the item list
+	// itself is unchanged.
+	ScheduleRebuild(true);
 }
 
 void RecentItemsPane::OnShowFilesChanged(bool showFiles)
 {
 	m_showFiles = showFiles;
 
-	BuildTree();
+	ScheduleRebuild(false);
+}
+
+// Schedules a rebuild of the tree. Multiple requests are coalesced into a single rebuild, which
+// runs once the UI thread is idle (e.g. when tabs are restored, multiple navigation events can
+// fire in quick succession).
+void RecentItemsPane::ScheduleRebuild(bool force)
+{
+	m_scheduledRebuildForce = m_scheduledRebuildForce || force;
+
+	if (m_rebuildScheduled)
+	{
+		return;
+	}
+
+	m_rebuildScheduled = true;
+	ScheduleRebuildTask(m_weakPtrFactory.GetWeakPtr(), m_appServices->GetRuntime());
+}
+
+concurrencpp::null_result RecentItemsPane::ScheduleRebuildTask(WeakPtr<RecentItemsPane> self,
+	Runtime *runtime)
+{
+	// This function is designed to be called from the UI thread and the call here will also
+	// resume on the UI thread. Rather than immediately resuming, however, this call will result
+	// in a message being posted. Therefore, this function will only resume once the message has
+	// been processed (at which point any outstanding change notifications will have been
+	// processed as well).
+	co_await concurrencpp::resume_on(runtime->GetUiThreadExecutor());
+
+	if (!self)
+	{
+		co_return;
+	}
+
+	self->m_rebuildScheduled = false;
+	bool force = self->m_scheduledRebuildForce;
+	self->m_scheduledRebuildForce = false;
+	self->BuildTree(force);
+}
+
+bool RecentItemsPane::RecentItemsListsEqual(const std::vector<RecentItem> &first,
+	const std::vector<RecentItem> &second) const
+{
+	if (first.size() != second.size())
+	{
+		return false;
+	}
+
+	// The lists are in rank order, so items at the same position should have the same path and
+	// kind (the rank itself is implied by the position).
+	for (size_t i = 0; i < first.size(); i++)
+	{
+		if (_wcsicmp(first[i].GetPath().c_str(), second[i].GetPath().c_str()) != 0)
+		{
+			return false;
+		}
+
+		if (first[i].GetKind() != second[i].GetKind())
+		{
+			return false;
+		}
+	}
+
+	return true;
 }
 
 void RecentItemsPane::NavigateInActiveTab(const RecentTreeViewNode *node)
