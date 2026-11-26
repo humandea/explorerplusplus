@@ -423,15 +423,18 @@ void Explorerplusplus::UpdateLayout()
 	int tabBackingLeft;
 	int tabBackingWidth;
 
+	// The tab backing and tab control need to end at the left edge of the recent items pane
+	// (rather than extending underneath it), so that items like the tab scroll buttons aren't
+	// hidden behind the pane.
 	if (m_config->extendTabControl.get())
 	{
 		tabBackingLeft = 0;
-		tabBackingWidth = mainWindowWidth;
+		tabBackingWidth = mainWindowWidth - recentItemsPaneWidth;
 	}
 	else
 	{
 		tabBackingLeft = indentLeft;
-		tabBackingWidth = mainWindowWidth - indentLeft - indentRight;
+		tabBackingWidth = mainWindowWidth - indentLeft - indentRight - recentItemsPaneWidth;
 	}
 
 	UINT showFlags = (m_bShowTabBar ? SWP_SHOWWINDOW : SWP_HIDEWINDOW) | SWP_NOZORDER;
