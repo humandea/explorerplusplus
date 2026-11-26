@@ -98,9 +98,11 @@ HWND RecentItemsPane::CreateTreeView(HWND parent)
 	// so that it sits in between the resize divider at the left edge of the pane and the tree
 	// items. That mirrors the folders pane, where the divider at the right edge of the pane sits
 	// on the outer side of the tree view's scroll bar.
+	// The tree is always fully expanded and nodes can't be collapsed, so no expander buttons are
+	// shown (the hierarchy lines are kept).
 	HWND hwnd = CreateWindowEx(WS_EX_LEFTSCROLLBAR, WC_TREEVIEW, L"",
-		WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_SHOWSELALWAYS | TVS_HASBUTTONS | TVS_HASLINES
-			| TVS_INFOTIP | TVS_DISABLEDRAGDROP,
+		WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_SHOWSELALWAYS | TVS_HASLINES | TVS_INFOTIP
+			| TVS_DISABLEDRAGDROP,
 		0, 0, 0, 0, parent, nullptr, GetModuleHandle(nullptr), nullptr);
 	CHECK(hwnd);
 
