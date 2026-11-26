@@ -31,9 +31,8 @@ public:
 		const ChangedSignal::slot_type &observer) override;
 
 private:
-	// The maximum number of items taken from each source. This matches the limit the frequent
-	// locations menu applies to its own list.
-	static constexpr int MAX_ITEMS_PER_SOURCE = 10;
+	// The maximum number of items taken from each source.
+	static constexpr int MAX_ITEMS_PER_SOURCE = 20;
 
 	std::vector<std::unique_ptr<RecentItemsDataSource>> m_sources;
 	ChangedSignal m_changedSignal;

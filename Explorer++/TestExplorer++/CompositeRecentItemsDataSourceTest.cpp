@@ -87,9 +87,9 @@ TEST_F(CompositeRecentItemsDataSourceTest, ChangedObserverNotifiedForFileSource)
 
 TEST_F(CompositeRecentItemsDataSourceTest, ItemsCappedPerSource)
 {
-	// Add 12 items to the folder source. Only the 10 most recent items should be returned (the
+	// Add 25 items to the folder source. Only the 20 most recent items should be returned (the
 	// history model returns items with the most recent item first).
-	for (int i = 1; i <= 12; i++)
+	for (int i = 1; i <= 25; i++)
 	{
 		m_folderHistoryModel.AddHistoryItem(
 			CreateSimplePidlForTest(L"c:\\folder" + std::to_wstring(i)));
@@ -97,18 +97,18 @@ TEST_F(CompositeRecentItemsDataSourceTest, ItemsCappedPerSource)
 
 	auto items = m_compositeDataSource.GetItems();
 
-	ASSERT_EQ(items.size(), 10u);
-	EXPECT_EQ(items[0].GetPath(), L"C:\\folder12");
+	ASSERT_EQ(items.size(), 20u);
+	EXPECT_EQ(items[0].GetPath(), L"C:\\folder25");
 	EXPECT_EQ(items[0].GetRank(), 0);
-	EXPECT_EQ(items[9].GetPath(), L"C:\\folder3");
-	EXPECT_EQ(items[9].GetRank(), 9);
+	EXPECT_EQ(items[19].GetPath(), L"C:\\folder6");
+	EXPECT_EQ(items[19].GetRank(), 19);
 }
 
 TEST_F(CompositeRecentItemsDataSourceTest, CapAppliedToEachSourceIndependently)
 {
 	// Both sources should contribute up to the limit, so that items from the file source aren't
 	// crowded out by the items from the folder source.
-	for (int i = 1; i <= 12; i++)
+	for (int i = 1; i <= 25; i++)
 	{
 		m_folderHistoryModel.AddHistoryItem(
 			CreateSimplePidlForTest(L"c:\\folder" + std::to_wstring(i)));
@@ -120,12 +120,12 @@ TEST_F(CompositeRecentItemsDataSourceTest, CapAppliedToEachSourceIndependently)
 
 	auto items = m_compositeDataSource.GetItems();
 
-	ASSERT_EQ(items.size(), 13u);
-	EXPECT_EQ(items[0].GetPath(), L"C:\\folder12");
-	EXPECT_EQ(items[9].GetPath(), L"C:\\folder3");
-	EXPECT_EQ(items[10].GetPath(), L"C:\\file3.txt");
-	EXPECT_EQ(items[10].GetKind(), RecentItem::Kind::File);
-	EXPECT_EQ(items[10].GetRank(), 10);
-	EXPECT_EQ(items[12].GetPath(), L"C:\\file1.txt");
-	EXPECT_EQ(items[12].GetRank(), 12);
+	ASSERT_EQ(items.size(), 23u);
+	EXPECT_EQ(items[0].GetPath(), L"C:\\folder25");
+	EXPECT_EQ(items[19].GetPath(), L"C:\\folder6");
+	EXPECT_EQ(items[20].GetPath(), L"C:\\file3.txt");
+	EXPECT_EQ(items[20].GetKind(), RecentItem::Kind::File);
+	EXPECT_EQ(items[20].GetRank(), 20);
+	EXPECT_EQ(items[22].GetPath(), L"C:\\file1.txt");
+	EXPECT_EQ(items[22].GetRank(), 22);
 }
