@@ -230,14 +230,13 @@ private:
 	void Set(T *service);
 
 	std::tuple<AcceleratorManager *, AppController *, Applications::ApplicationModel *,
-		AsyncIconFetcher *, BookmarkTree *, BrowserList *, BrowserWindowFactory *, CachedIcons *,
-		ClipboardWatcher *, ColorRuleModel *, const CommandLine::Settings *, Config *,
-		DarkModeManager *, DirectoryWatcherFactory *, DriveModel *, FeatureList *,
-		FileActionHandler *, FileFrequentLocationsModel *, FileHistoryModel *,
-		FrequentLocationsModel *, HistoryModel *, IconFetcher *, ModelessDialogList *,
-		NavigationEvents *, PlatformContext *, Plugins::PluginCommandManager *,
-		Plugins::PluginMenuItemsRegistry *, ResourceLoader *, Runtime *, ShellBrowserEvents *,
-		ShellIconLoader *, TabEvents *, TabList *, TabRestorer *, ThemeManager *,
-		WindowThemeManager *>
+		BookmarkTree *, BrowserList *, BrowserWindowFactory *, CachedIcons *, ClipboardWatcher *,
+		ColorRuleModel *, const CommandLine::Settings *, Config *, DarkModeManager *,
+		DirectoryWatcherFactory *, DriveModel *, FeatureList *, FileActionHandler *,
+		FileFrequentLocationsModel *, FileHistoryModel *, FrequentLocationsModel *, HistoryModel *,
+		IconFetcher *, ModelessDialogList *, NavigationEvents *, PlatformContext *,
+		Plugins::PluginCommandManager *, Plugins::PluginMenuItemsRegistry *, ResourceLoader *,
+		Runtime *, ShellBrowserEvents *, ShellIconLoader *, TabEvents *, TabList *, TabRestorer *,
+		ThemeManager *, WindowThemeManager *>
 		m_services;
 };

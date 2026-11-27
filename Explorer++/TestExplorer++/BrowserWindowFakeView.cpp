@@ -62,6 +62,11 @@ AddressBarView *BrowserWindowFakeView::GetAddressBarView() const
 	return nullptr;
 }
 
+RecentItemsPaneView *BrowserWindowFakeView::GetRecentItemsPaneView() const
+{
+	return nullptr;
+}
+
 void BrowserWindowFakeView::FocusNextWindow(FocusChangeDirection direction)
 {
 	UNREFERENCED_PARAMETER(direction);

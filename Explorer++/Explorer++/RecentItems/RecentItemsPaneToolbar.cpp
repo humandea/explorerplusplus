@@ -10,6 +10,8 @@
 #include "ResourceHelper.h"
 #include "ResourceLoader.h"
 #include "../Helper/DpiCompatibility.h"
+#include "../Helper/ImageHelper.h"
+#include <wil/com.h>
 #include <wil/resource.h>
 
 namespace
@@ -20,59 +22,6 @@ namespace
 // setting).
 constexpr int TOOLBAR_IMAGE_SIZE_SMALL = 16;
 constexpr int TOOLBAR_IMAGE_SIZE_LARGE = 24;
-
-// Returns a grayscale version of the specified bitmap, with the alpha channel preserved. Used to
-// draw the file toggle button in a muted state when it's not checked.
-wil::unique_hbitmap CreateGrayscaleBitmap(HBITMAP source)
-{
-	BITMAP bitmap = {};
-	if (GetObject(source, sizeof(bitmap), &bitmap) == 0)
-	{
-		return nullptr;
-	}
-
-	int width = bitmap.bmWidth;
-	int height = abs(bitmap.bmHeight);
-
-	BITMAPINFO info = {};
-	info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-	info.bmiHeader.biWidth = width;
-	info.bmiHeader.biHeight = -height;
-	info.bmiHeader.biPlanes = 1;
-	info.bmiHeader.biBitCount = 32;
-	info.bmiHeader.biCompression = BI_RGB;
-
-	std::vector<BYTE> pixels(static_cast<size_t>(width) * height * 4);
-	HDC dc = GetDC(nullptr);
-	if (!GetDIBits(dc, source, 0, height, pixels.data(), &info, DIB_RGB_COLORS))
-	{
-		ReleaseDC(nullptr, dc);
-		return nullptr;
-	}
-	ReleaseDC(nullptr, dc);
-
-	for (size_t i = 0; (i + 3) < pixels.size(); i += 4)
-	{
-		BYTE gray =
-			static_cast<BYTE>((pixels[i + 2] * 299 + pixels[i + 1] * 587 + pixels[i] * 114) / 1000);
-		pixels[i] = gray;
-		pixels[i + 1] = gray;
-		pixels[i + 2] = gray;
-	}
-
-	void *bits = nullptr;
-	wil::unique_hbitmap grayBitmap(
-		CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &bits, nullptr, 0));
-
-	if (!grayBitmap || !bits)
-	{
-		return nullptr;
-	}
-
-	memcpy(bits, pixels.data(), pixels.size());
-
-	return grayBitmap;
-}
 
 }
 
@@ -228,18 +177,22 @@ void RecentItemsPaneToolbar::CreateImageLists(const ResourceLoader *resourceLoad
 	// A grayscale copy of the file icon is added as well; it's shown when the file toggle is
 	// unchecked (i.e. when file entries aren't currently displayed). The index of the grayscale
 	// image needs to be the same across both image lists, for the same reason as above.
-	wil::unique_hbitmap fileSmallBitmap = resourceLoader->LoadBitmapFromPNGAndScale(Icon::File,
-		dpiScaledSizeSmall, dpiScaledSizeSmall);
-	wil::unique_hbitmap fileSmallGrayscaleBitmap = CreateGrayscaleBitmap(fileSmallBitmap.get());
+	auto fileSmallBitmap =
+		resourceLoader->LoadBitmap(Icon::File, dpiScaledSizeSmall, dpiScaledSizeSmall);
+	wil::com_ptr_nothrow<IWICBitmapSource> fileSmallGrayscale;
+	HRESULT hr = ImageHelper::GrayscaleBitmap(fileSmallBitmap.get(), fileSmallGrayscale);
+	CHECK(SUCCEEDED(hr));
 	int fileGrayscaleImageIndex =
-		ImageList_Add(m_imageListSmall.get(), fileSmallGrayscaleBitmap.get(), nullptr);
+		ImageHelper::AddBitmapToImageList(m_imageListSmall.get(), fileSmallGrayscale.get());
 	CHECK_NE(fileGrayscaleImageIndex, -1);
 
-	wil::unique_hbitmap fileLargeBitmap = resourceLoader->LoadBitmapFromPNGAndScale(Icon::File,
-		dpiScaledSizeLarge, dpiScaledSizeLarge);
-	wil::unique_hbitmap fileLargeGrayscaleBitmap = CreateGrayscaleBitmap(fileLargeBitmap.get());
+	auto fileLargeBitmap =
+		resourceLoader->LoadBitmap(Icon::File, dpiScaledSizeLarge, dpiScaledSizeLarge);
+	wil::com_ptr_nothrow<IWICBitmapSource> fileLargeGrayscale;
+	hr = ImageHelper::GrayscaleBitmap(fileLargeBitmap.get(), fileLargeGrayscale);
+	CHECK(SUCCEEDED(hr));
 	int fileLargeGrayscaleImageIndex =
-		ImageList_Add(m_imageListLarge.get(), fileLargeGrayscaleBitmap.get(), nullptr);
+		ImageHelper::AddBitmapToImageList(m_imageListLarge.get(), fileLargeGrayscale.get());
 	CHECK_NE(fileLargeGrayscaleImageIndex, -1);
 	CHECK_EQ(fileLargeGrayscaleImageIndex, fileGrayscaleImageIndex);
 

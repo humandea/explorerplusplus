@@ -55,7 +55,8 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	UINT dpi = dpiCompatibility.GetDpiForWindow(view->GetHWND());
 	int iconWidth = dpiCompatibility.GetSystemMetricsForDpi(SM_CXSMICON, dpi);
 	int iconHeight = dpiCompatibility.GetSystemMetricsForDpi(SM_CYSMICON, dpi);
-	m_iconManager = std::make_unique<RecentItemsIconManager>(iconFetcher, iconWidth, iconHeight);
+	m_iconManager = std::make_unique<RecentItemsIconManager>(m_appServices->GetRuntime(),
+		iconFetcher, iconWidth, iconHeight);
 	m_treeView.SetImageList(m_iconManager->TakeImageList());
 
 	m_treeView.AddExtendedStyles(TVS_EX_DOUBLEBUFFER);
@@ -426,7 +427,7 @@ void RecentItemsPane::ShowContextMenu(const RecentTreeViewNode *node,
 {
 	UNREFERENCED_PARAMETER(node);
 
-	PopupMenuView popupMenu(m_browser->GetHWND(), m_browser);
+	PopupMenuView popupMenu(m_view->GetHWND(), m_browser);
 	RecentItemsContextMenu menu(&popupMenu, m_appServices->GetAcceleratorManager(), actions);
 	popupMenu.Show(ptScreen);
 }

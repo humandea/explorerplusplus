@@ -15,6 +15,7 @@ public:
 	// BrowserView
 	MainToolbarView *GetMainToolbarView() const override;
 	AddressBarView *GetAddressBarView() const override;
+	RecentItemsPaneView *GetRecentItemsPaneView() const override;
 	void FocusNextWindow(FocusChangeDirection direction) override;
 
 private:

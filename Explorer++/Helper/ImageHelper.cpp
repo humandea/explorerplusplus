@@ -97,6 +97,54 @@ HRESULT InvertBitmap(IWICBitmapSource *source, wil::com_ptr_nothrow<IWICBitmapSo
 	return S_OK;
 }
 
+HRESULT GrayscaleBitmap(IWICBitmapSource *source, wil::com_ptr_nothrow<IWICBitmapSource> &output)
+{
+	auto *imagingFactory = GraphicsFactories::GetWICFactory();
+
+	wil::com_ptr_nothrow<IWICBitmapSource> converted;
+	RETURN_IF_FAILED(WICConvertBitmapSource(GUID_WICPixelFormat32bppBGRA, source, &converted));
+
+	wil::com_ptr_nothrow<IWICBitmap> bitmap;
+	RETURN_IF_FAILED(
+		imagingFactory->CreateBitmapFromSource(converted.get(), WICBitmapCacheOnLoad, &bitmap));
+
+	UINT width;
+	UINT height;
+	RETURN_IF_FAILED(bitmap->GetSize(&width, &height));
+
+	wil::com_ptr_nothrow<IWICBitmapLock> lock;
+	RETURN_IF_FAILED(bitmap->Lock(nullptr, WICBitmapLockRead | WICBitmapLockWrite, &lock));
+
+	UINT stride;
+	RETURN_IF_FAILED(lock->GetStride(&stride));
+
+	UINT bufferSize;
+	BYTE *pixels;
+	RETURN_IF_FAILED(lock->GetDataPointer(&bufferSize, &pixels));
+
+	for (UINT y = 0; y < height; y++)
+	{
+		auto *pixel = pixels + static_cast<size_t>(y) * stride;
+
+		for (UINT x = 0; x < width; x++)
+		{
+			// The pixel format is 32bppBGRA, so the color components are laid out as B, G, R.
+			auto gray =
+				static_cast<BYTE>((pixel[2] * 299 + pixel[1] * 587 + pixel[0] * 114) / 1000);
+
+			pixel[0] = gray;
+			pixel[1] = gray;
+			pixel[2] = gray;
+
+			pixel += 4;
+		}
+	}
+
+	output = bitmap;
+
+	return S_OK;
+}
+
 int AddBitmapToImageList(HIMAGELIST imageList, IWICBitmapSource *bitmap)
 {
 	// Image lists require non-premultiplied alpha.

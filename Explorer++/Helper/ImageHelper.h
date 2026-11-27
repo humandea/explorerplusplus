@@ -17,6 +17,7 @@ HRESULT LoadBitmapFromPNGResource(HINSTANCE resourceInstance, UINT resourceId,
 HRESULT LoadBitmapFromStream(IStream *stream, wil::com_ptr_nothrow<IWICBitmapSource> &output);
 
 HRESULT InvertBitmap(IWICBitmapSource *source, wil::com_ptr_nothrow<IWICBitmapSource> &output);
+HRESULT GrayscaleBitmap(IWICBitmapSource *source, wil::com_ptr_nothrow<IWICBitmapSource> &output);
 
 int AddBitmapToImageList(HIMAGELIST imageList, IWICBitmapSource *bitmap);
 HRESULT CreateBitmapFromImageListIcon(IImageList *imageList, int iconIndex,

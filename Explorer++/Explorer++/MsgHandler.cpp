@@ -156,7 +156,7 @@ void Explorerplusplus::OpenShortcutItem(PCIDLIST_ABSOLUTE pidlItem,
 			// Although it's the shortcut that was opened, it's the target file that should be
 			// recorded. That mirrors the way opening a shortcut to a folder results in a visit
 			// being recorded for the target folder (via the navigation that occurs).
-			RecordFileOpened(target.get());
+			RecordFileOpened(target.Raw());
 		}
 	}
 }

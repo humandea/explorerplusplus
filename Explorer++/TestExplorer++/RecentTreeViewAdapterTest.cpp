@@ -10,6 +10,8 @@
 #include "RecentItems/RecentItemsIconManager.h"
 #include "RecentItems/RecentTreeBuilder.h"
 #include "RecentItems/RecentTreeViewNode.h"
+#include "Runtime.h"
+#include "RuntimeTestHelper.h"
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <memory>
@@ -61,7 +63,7 @@ std::vector<std::wstring> GetChildNames(const TreeViewNode *parentNode)
 class RecentTreeViewAdapterTest : public Test
 {
 protected:
-	RecentTreeViewAdapterTest() : m_iconManager(&m_iconFetcher, 16, 16)
+	RecentTreeViewAdapterTest() : m_iconManager(&m_runtime, &m_iconFetcher, 16, 16)
 	{
 	}
 
@@ -74,6 +76,7 @@ protected:
 
 	IconFetcherFake m_iconFetcher;
 	DebugPathStatusChecker m_pathStatusChecker;
+	Runtime m_runtime = BuildRuntimeForTest();
 	RecentItemsIconManager m_iconManager;
 	RecentTreeViewAdapter m_adapter;
 };
@@ -146,7 +149,7 @@ TEST_F(RecentTreeViewAdapterTest, ResetReplacesExistingNodes)
 class RecentTreeViewAdapterUpdateTest : public Test
 {
 protected:
-	RecentTreeViewAdapterUpdateTest() : m_iconManager(&m_iconFetcher, 16, 16)
+	RecentTreeViewAdapterUpdateTest() : m_iconManager(&m_runtime, &m_iconFetcher, 16, 16)
 	{
 	}
 
@@ -165,6 +168,7 @@ protected:
 	}
 
 	IconFetcherFake m_iconFetcher;
+	Runtime m_runtime = BuildRuntimeForTest();
 	RecentItemsIconManager m_iconManager;
 	RecentTreeViewAdapter m_adapter;
 };

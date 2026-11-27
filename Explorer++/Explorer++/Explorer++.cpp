@@ -309,7 +309,8 @@ void Explorerplusplus::CreateRecentItemsControls()
 	}
 
 	m_recentItemsPane = std::make_unique<RecentItemsPane>(recentItemsPaneView, this, m_appServices,
-		&m_iconFetcher, std::bind_front(&Explorerplusplus::OnRecentItemsPaneResized, this));
+		m_appServices->GetIconFetcher(),
+		std::bind_front(&Explorerplusplus::OnRecentItemsPaneResized, this));
 }
 
 void Explorerplusplus::OnRecentItemsPaneResized(int newWidth)

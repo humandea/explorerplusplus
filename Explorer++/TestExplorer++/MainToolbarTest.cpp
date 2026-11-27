@@ -58,7 +58,7 @@ TEST_F(MainToolbarTest, GetLayoutForStorageRecentButtonRetainsPosition)
 
 	MainToolbarView mainToolbarView(m_browser->GetView(), m_browser, &m_config);
 	MainToolbar mainToolbar(&mainToolbarView, initialLayout, m_browser, &m_appServices,
-		&m_coreInterface, &m_shellIconLoader);
+		&m_shellIconLoader);
 
 	// A saved layout that already contains the Recent button should round-trip unchanged.
 	auto layout = mainToolbar.GetLayoutForStorage();
@@ -69,7 +69,7 @@ TEST_F(MainToolbarTest, TextButtonsSizedCorrectlyAfterInsertion)
 {
 	MainToolbarView mainToolbarView(m_browser->GetView(), m_browser, &m_config);
 	MainToolbar mainToolbar(&mainToolbarView, std::nullopt, m_browser, &m_appServices,
-		&m_coreInterface, &m_shellIconLoader);
+		&m_shellIconLoader);
 
 	ToolbarButton *foldersButton = nullptr;
 	ToolbarButton *backButton = nullptr;
