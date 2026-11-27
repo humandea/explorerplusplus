@@ -17,6 +17,7 @@
 #include "MainRebarView.h"
 #include "MainResource.h"
 #include "MainToolbar.h"
+#include "MainToolbarButtonId.h"
 #include "MenuRanges.h"
 #include "Plugins/PluginCommandManager.h"
 #include "ResourceLoader.h"
@@ -158,6 +159,8 @@ LRESULT Explorerplusplus::HandleMenuOrToolbarButtonOrAccelerator(UINT id, UINT n
 	case IDM_VIEW_DUAL_PANE:
 	case IDM_VIEW_STATUSBAR:
 	case IDM_VIEW_FOLDERS:
+	case ToUnderlying(MainToolbarButtonId::Recent):
+	case IDM_VIEW_RECENT_ITEMS:
 	case IDM_VIEW_DISPLAYWINDOW:
 	case IDM_VIEW_DECREASE_TEXT_SIZE:
 	case IDM_VIEW_INCREASE_TEXT_SIZE:

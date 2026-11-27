@@ -20,6 +20,8 @@ class DirectoryWatcherFactory;
 class DriveModel;
 class FeatureList;
 class FileActionHandler;
+class FileFrequentLocationsModel;
+class FileHistoryModel;
 class FrequentLocationsModel;
 class HistoryModel;
 class IconFetcher;
@@ -139,6 +141,14 @@ public:
 	const FileActionHandler *GetFileActionHandler() const;
 	void SetFileActionHandler(FileActionHandler *fileActionHandler);
 
+	FileFrequentLocationsModel *GetFileFrequentLocationsModel();
+	const FileFrequentLocationsModel *GetFileFrequentLocationsModel() const;
+	void SetFileFrequentLocationsModel(FileFrequentLocationsModel *fileFrequentLocationsModel);
+
+	FileHistoryModel *GetFileHistoryModel();
+	const FileHistoryModel *GetFileHistoryModel() const;
+	void SetFileHistoryModel(FileHistoryModel *fileHistoryModel);
+
 	FrequentLocationsModel *GetFrequentLocationsModel();
 	const FrequentLocationsModel *GetFrequentLocationsModel() const;
 	void SetFrequentLocationsModel(FrequentLocationsModel *frequentLocationsModel);
@@ -220,9 +230,10 @@ private:
 	void Set(T *service);
 
 	std::tuple<AcceleratorManager *, AppController *, Applications::ApplicationModel *,
-		BookmarkTree *, BrowserList *, BrowserWindowFactory *, CachedIcons *, ClipboardWatcher *,
-		ColorRuleModel *, const CommandLine::Settings *, Config *, DarkModeManager *,
-		DirectoryWatcherFactory *, DriveModel *, FeatureList *, FileActionHandler *,
+		AsyncIconFetcher *, BookmarkTree *, BrowserList *, BrowserWindowFactory *, CachedIcons *,
+		ClipboardWatcher *, ColorRuleModel *, const CommandLine::Settings *, Config *,
+		DarkModeManager *, DirectoryWatcherFactory *, DriveModel *, FeatureList *,
+		FileActionHandler *, FileFrequentLocationsModel *, FileHistoryModel *,
 		FrequentLocationsModel *, HistoryModel *, IconFetcher *, ModelessDialogList *,
 		NavigationEvents *, PlatformContext *, Plugins::PluginCommandManager *,
 		Plugins::PluginMenuItemsRegistry *, ResourceLoader *, Runtime *, ShellBrowserEvents *,
