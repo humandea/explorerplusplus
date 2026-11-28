@@ -11,6 +11,8 @@
 #include <boost/locale.hpp>
 #include <wil/result.h>
 #include <cstdlib>
+#include <fstream>
+#include <string>
 
 namespace
 {

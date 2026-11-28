@@ -922,6 +922,9 @@ UINT GetCommandIdForButton(MainToolbarButtonId buttonId)
 	case MainToolbarButtonId::Folders:
 		return IDM_VIEW_FOLDERS;
 
+	case MainToolbarButtonId::Recent:
+		return IDM_VIEW_RECENT_ITEMS;
+
 	case MainToolbarButtonId::Refresh:
 		return IDM_VIEW_REFRESH;
 
