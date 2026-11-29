@@ -34,6 +34,7 @@
 #include "ShellBrowser/ShellNavigationController.h"
 #include "ThemeManager.h"
 #include "../Helper/ClipboardStore.h"
+#include "../Helper/Controls.h"
 #include "../Helper/DpiCompatibility.h"
 #include "../Helper/ShellHelper.h"
 
@@ -76,6 +77,17 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 
 	m_view->SetTreeView(m_treeView.GetHWND());
 	m_view->SetResizedCallback(std::move(resizedCallback));
+
+	m_treeWindowSubclasses.push_back(std::make_unique<WindowSubclass>(m_treeView.GetHWND(),
+		std::bind_front(&RecentItemsPane::TreeWndProc, this)));
+
+	UpdateRowHeight();
+
+	m_connections.push_back(
+		m_appServices->GetConfig()->scaleFolderTreeRowSpacingWithFont.addObserver(
+			std::bind(&RecentItemsPane::UpdateRowHeight, this)));
+
+	m_fontSetter.fontUpdatedSignal.AddObserver(std::bind(&RecentItemsPane::UpdateRowHeight, this));
 
 	UpdateCaptionText();
 
@@ -228,6 +240,26 @@ void RecentItemsPane::ExpandAllNodes(TreeViewNode *node)
 		m_treeView.ExpandNode(child.get());
 		ExpandAllNodes(child.get());
 	}
+}
+
+void RecentItemsPane::UpdateRowHeight()
+{
+	SetTreeViewRowHeight(m_treeView.GetHWND(),
+		m_appServices->GetConfig()->scaleFolderTreeRowSpacingWithFont.get());
+}
+
+LRESULT RecentItemsPane::TreeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	switch (msg)
+	{
+	case WM_DPICHANGED_AFTERPARENT:
+		// The font may not have been updated in response to the DPI change (e.g. when the default
+		// font is in use), so the row height is re-applied here.
+		UpdateRowHeight();
+		break;
+	}
+
+	return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
 std::optional<std::wstring> RecentItemsPane::MaybeGetSelectedNodePath() const

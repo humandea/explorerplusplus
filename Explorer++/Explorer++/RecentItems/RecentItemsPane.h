@@ -13,6 +13,7 @@
 #include "TreeView.h"
 #include "../Helper/Pidl.h"
 #include "../Helper/WeakPtrFactory.h"
+#include "../Helper/WindowSubclass.h"
 #include <boost/signals2.hpp>
 #include <concurrencpp/concurrencpp.h>
 #include <functional>
@@ -59,6 +60,8 @@ private:
 
 	void BuildTree(bool force);
 	void ExpandAllNodes(TreeViewNode *node);
+	void UpdateRowHeight();
+	LRESULT TreeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 	std::optional<std::wstring> MaybeGetSelectedNodePath() const;
 	bool MaybeSelectNodeForPath(const RecentTreeNode *recentTreeNode,
 		const std::wstring &selectedPath);
@@ -93,6 +96,7 @@ private:
 
 	std::vector<boost::signals2::scoped_connection> m_connections;
 	std::vector<boost::signals2::scoped_connection> m_dataSourceConnections;
+	std::vector<std::unique_ptr<WindowSubclass>> m_treeWindowSubclasses;
 
 	// Indicates whether a rebuild has been scheduled but hasn't run yet (see ScheduleRebuild).
 	bool m_rebuildScheduled = false;
