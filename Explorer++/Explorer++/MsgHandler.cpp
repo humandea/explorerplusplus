@@ -361,11 +361,9 @@ void Explorerplusplus::UpdateLayout()
 
 	int indentRebar = rebarHeight;
 
-	// The recent items pane sits at the far right of the window. It's only created in debug
-	// builds for now.
+	// The recent items pane sits at the far right of the window.
 	int recentItemsPaneWidth = 0;
 
-#ifdef _DEBUG
 	if (m_recentItemsPane && m_config->showRecentItemsPane.get())
 	{
 		recentItemsPaneWidth = std::clamp(m_recentItemsPaneWidth,
@@ -374,7 +372,6 @@ void Explorerplusplus::UpdateLayout()
 			static_cast<int>(TREEVIEW_MAXIMUM_WIDTH_PERCENTAGE * mainWindowWidth));
 		m_recentItemsPaneWidth = recentItemsPaneWidth;
 	}
-#endif
 
 	if (m_config->showStatusBar.get())
 	{
@@ -486,7 +483,6 @@ void Explorerplusplus::UpdateLayout()
 
 	/* <---- Recent items pane ----> */
 
-#ifdef _DEBUG
 	if (m_recentItemsPane)
 	{
 		UINT recentItemsPaneShowFlags =
@@ -495,7 +491,6 @@ void Explorerplusplus::UpdateLayout()
 			mainWindowWidth - recentItemsPaneWidth, foldersPaneTop, recentItemsPaneWidth,
 			foldersPaneHeight, recentItemsPaneShowFlags);
 	}
-#endif
 
 	/* <---- Display window ----> */
 

@@ -122,9 +122,7 @@ void Explorerplusplus::Initialize(const WindowStorageData &storageData)
 	InitializeTabs();
 	CreateFolderControls();
 
-#ifdef _DEBUG
 	CreateRecentItemsControls();
-#endif
 
 	/* All child windows MUST be resized before
 	any listview changes take place. If auto arrange

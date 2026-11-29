@@ -118,10 +118,10 @@ void SaveToApplicationKey(HKEY applicationKey, const wchar_t *frequentLocationsK
 		model->GetVisits() | std::views::take(FrequentLocationsStorageHelper::MAX_ITEMS_TO_STORE))
 	{
 		wil::unique_hkey childKey;
-		HRESULT hr = wil::reg::create_unique_key_nothrow(frequentLocationsKey.get(),
+		HRESULT createHr = wil::reg::create_unique_key_nothrow(frequentLocationsKey.get(),
 			std::to_wstring(index).c_str(), childKey, wil::reg::key_access::readwrite);
 
-		if (SUCCEEDED(hr))
+		if (SUCCEEDED(createHr))
 		{
 			SaveFrequentLocation(childKey.get(), frequentLocation);
 
