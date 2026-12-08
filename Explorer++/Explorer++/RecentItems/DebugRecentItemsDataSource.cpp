@@ -55,13 +55,13 @@ const std::vector<RecentItem> CreateItems()
 	items.emplace_back(L"\\\\server\\share\\data\\exports\\summary.pdf", RecentItem::Kind::File,
 		rank++);
 
-	// A file with no tracked ancestor, so it becomes a root node.
+	// A file with no tracked ancestor, so it nests underneath a node for its share.
 	items.emplace_back(L"\\\\server\\share\\readme.txt", RecentItem::Kind::File, rank++);
 
 	// Unreachable items are kept unchanged.
 	items.emplace_back(UNREACHABLE_PATH, RecentItem::Kind::Folder, rank++);
 
-	// The parent of this item is deleted, so this item becomes a root node.
+	// The parent of this item is deleted, so this item nests underneath the node for drive C:.
 	items.emplace_back(L"C:\\DeletedFolder\\child", RecentItem::Kind::Folder, rank++);
 
 	// Virtual items are always root nodes.

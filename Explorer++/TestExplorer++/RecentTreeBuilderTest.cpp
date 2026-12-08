@@ -124,20 +124,96 @@ protected:
 	std::vector<RecentItem> m_items;
 };
 
-TEST_F(RecentTreeBuilderTest, SingleItemBecomesRootNode)
+TEST_F(RecentTreeBuilderTest, SingleItemNestsUnderDriveNode)
 {
 	AddFolderItem(L"C:\\Folder");
 
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Tracked);
-	EXPECT_EQ(roots[0]->GetName(), L"Folder");
-	EXPECT_EQ(roots[0]->GetFullPath(), L"C:\\Folder");
+	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+	EXPECT_EQ(roots[0]->GetFullPath(), L"C:\\");
 	EXPECT_EQ(roots[0]->GetRank(), 0);
-	ASSERT_NE(roots[0]->GetItem(), nullptr);
-	EXPECT_EQ(roots[0]->GetItem()->GetKind(), RecentItem::Kind::Folder);
-	EXPECT_TRUE(roots[0]->GetChildren().empty());
+	EXPECT_EQ(roots[0]->GetItem(), nullptr);
+
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *folderNode = roots[0]->GetChildren()[0].get();
+	EXPECT_EQ(folderNode->GetType(), RecentTreeNode::Type::Tracked);
+	EXPECT_EQ(folderNode->GetName(), L"Folder");
+	EXPECT_EQ(folderNode->GetFullPath(), L"C:\\Folder");
+	EXPECT_EQ(folderNode->GetRank(), 0);
+	ASSERT_NE(folderNode->GetItem(), nullptr);
+	EXPECT_EQ(folderNode->GetItem()->GetKind(), RecentItem::Kind::Folder);
+	EXPECT_TRUE(folderNode->GetChildren().empty());
+}
+
+TEST_F(RecentTreeBuilderTest, ItemsOnSameDriveShareDriveNode)
+{
+	AddFolderItem(L"C:\\A\\X");
+	AddFolderItem(L"C:\\B\\Y");
+
+	auto roots = BuildTree();
+
+	// Both items are on drive C:, so they should share a single node for that drive.
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"A", L"B"));
+
+	const RecentTreeNode *aChainNode = FindNode(roots, L"C:\\A");
+	ASSERT_NE(aChainNode, nullptr);
+	EXPECT_EQ(aChainNode->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_THAT(GetChildNames(aChainNode), ElementsAre(L"X"));
+
+	const RecentTreeNode *bChainNode = FindNode(roots, L"C:\\B");
+	ASSERT_NE(bChainNode, nullptr);
+	EXPECT_THAT(GetChildNames(bChainNode), ElementsAre(L"Y"));
+}
+
+TEST_F(RecentTreeBuilderTest, MixedCaseDrivePathsShareDriveNode)
+{
+	AddFolderItem(L"c:\\A");
+	AddFolderItem(L"C:\\B");
+
+	auto roots = BuildTree();
+
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetName(), L"c:\\");
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"A", L"B"));
+}
+
+TEST_F(RecentTreeBuilderTest, DriveNodeRankIsBestChildRank)
+{
+	AddFolderItem(L"C:\\A");
+	AddItem(L"C:\\B", RecentItem::Kind::Folder, 1);
+	AddItem(L"C:\\C", RecentItem::Kind::Folder, 2);
+
+	auto roots = BuildTree();
+
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetRank(), 0);
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"A", L"B", L"C"));
+}
+
+TEST_F(RecentTreeBuilderTest, UncItemsNestUnderShareNode)
+{
+	AddFileItem(L"\\\\server\\share\\readme.txt");
+	AddFileItem(L"\\\\server\\share\\docs\\notes.txt");
+
+	auto roots = BuildTree();
+
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(roots[0]->GetName(), L"\\\\server\\share");
+
+	// The file directly underneath the share is a direct child of the share node.
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"readme.txt", L"docs"));
+
+	const RecentTreeNode *docsChainNode = FindNode(roots, L"\\\\server\\share\\docs");
+	ASSERT_NE(docsChainNode, nullptr);
+	EXPECT_THAT(GetChildNames(docsChainNode), ElementsAre(L"notes.txt"));
 }
 
 TEST_F(RecentTreeBuilderTest, DuplicateItemIsIgnored)
@@ -183,26 +259,38 @@ TEST_F(RecentTreeBuilderTest, ItemNestedUnderNearestTrackedAncestor)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetName(), L"A");
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	EXPECT_EQ(aNode->GetName(), L"A");
 
 	// C:\A\B is tracked, so C:\A\B\C should nest underneath it (rather than underneath C:\A).
-	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
-	const RecentTreeNode *bNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
+	const RecentTreeNode *bNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(bNode->GetName(), L"B");
 	EXPECT_EQ(bNode->GetType(), RecentTreeNode::Type::Tracked);
 	ASSERT_EQ(bNode->GetChildren().size(), 1u);
 	EXPECT_EQ(bNode->GetChildren()[0]->GetName(), L"C");
 }
 
-TEST_F(RecentTreeBuilderTest, ItemWithoutTrackedAncestorIsRoot)
+TEST_F(RecentTreeBuilderTest, ItemWithoutTrackedAncestorNestsUnderDriveNode)
 {
 	AddFolderItem(L"C:\\A\\B");
 
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetName(), L"B");
-	EXPECT_TRUE(roots[0]->GetChildren().empty());
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+
+	// The untracked folder C:\A is represented by a chain node underneath the drive node.
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aChainNode = roots[0]->GetChildren()[0].get();
+	EXPECT_EQ(aChainNode->GetName(), L"A");
+	EXPECT_EQ(aChainNode->GetFullPath(), L"C:\\A");
+
+	ASSERT_EQ(aChainNode->GetChildren().size(), 1u);
+	EXPECT_EQ(aChainNode->GetChildren()[0]->GetName(), L"B");
+	EXPECT_TRUE(aChainNode->GetChildren()[0]->GetChildren().empty());
 }
 
 TEST_F(RecentTreeBuilderTest, ConsecutiveTrackedLevelsNestDirectly)
@@ -215,7 +303,9 @@ TEST_F(RecentTreeBuilderTest, ConsecutiveTrackedLevelsNestDirectly)
 
 	ASSERT_EQ(roots.size(), 1u);
 	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
-	const RecentTreeNode *bNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
+	const RecentTreeNode *bNode = aNode->GetChildren()[0].get();
 	ASSERT_EQ(bNode->GetChildren().size(), 1u);
 
 	// No chain nodes should have been inserted.
@@ -231,8 +321,10 @@ TEST_F(RecentTreeBuilderTest, ChainNodeInsertedForGap)
 
 	ASSERT_EQ(roots.size(), 1u);
 	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
 
-	const RecentTreeNode *chainNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *chainNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(chainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_EQ(chainNode->GetName(), L"untracked");
 	EXPECT_EQ(chainNode->GetFullPath(), L"C:\\A\\untracked");
@@ -255,8 +347,10 @@ TEST_F(RecentTreeBuilderTest, ChildrenWithIdenticalGapShareOneChainNode)
 
 	ASSERT_EQ(roots.size(), 1u);
 	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
 
-	const RecentTreeNode *chainNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *chainNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(chainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_EQ(chainNode->GetName(), L"gap");
 	EXPECT_EQ(chainNode->GetFullPath(), L"C:\\A\\gap");
@@ -273,13 +367,15 @@ TEST_F(RecentTreeBuilderTest, ChildrenWithDifferentGapsGetSeparateChainNodes)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	ASSERT_EQ(roots[0]->GetChildren().size(), 2u);
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 2u);
 
-	const RecentTreeNode *firstChainNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *firstChainNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(firstChainNode->GetName(), L"gap1");
 	EXPECT_THAT(GetChildNames(firstChainNode), ElementsAre(L"X"));
 
-	const RecentTreeNode *secondChainNode = roots[0]->GetChildren()[1].get();
+	const RecentTreeNode *secondChainNode = aNode->GetChildren()[1].get();
 	EXPECT_EQ(secondChainNode->GetName(), L"gap2");
 	EXPECT_THAT(GetChildNames(secondChainNode), ElementsAre(L"Y"));
 }
@@ -294,14 +390,16 @@ TEST_F(RecentTreeBuilderTest, ChainNodeRankIsBestChildRank)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
 
 	// The chain node should be ordered based on the rank of its best-ranked child (rank 1), which
 	// means it should come before the tracked node with rank 2.
-	ASSERT_EQ(roots[0]->GetChildren().size(), 2u);
-	EXPECT_EQ(roots[0]->GetChildren()[0]->GetType(), RecentTreeNode::Type::Chain);
-	EXPECT_EQ(roots[0]->GetChildren()[0]->GetRank(), 1);
-	EXPECT_EQ(roots[0]->GetChildren()[1]->GetName(), L"D");
-	EXPECT_EQ(roots[0]->GetChildren()[1]->GetRank(), 2);
+	ASSERT_EQ(aNode->GetChildren().size(), 2u);
+	EXPECT_EQ(aNode->GetChildren()[0]->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(aNode->GetChildren()[0]->GetRank(), 1);
+	EXPECT_EQ(aNode->GetChildren()[1]->GetName(), L"D");
+	EXPECT_EQ(aNode->GetChildren()[1]->GetRank(), 2);
 }
 
 TEST_F(RecentTreeBuilderTest, SiblingsOrderedByRank)
@@ -314,7 +412,8 @@ TEST_F(RecentTreeBuilderTest, SiblingsOrderedByRank)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"C", L"B"));
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	EXPECT_THAT(GetChildNames(roots[0]->GetChildren()[0].get()), ElementsAre(L"C", L"B"));
 }
 
 TEST_F(RecentTreeBuilderTest, ParentSitsAboveHigherRankedChild)
@@ -326,8 +425,9 @@ TEST_F(RecentTreeBuilderTest, ParentSitsAboveHigherRankedChild)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetName(), L"Parent");
-	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"Child"));
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	EXPECT_EQ(roots[0]->GetChildren()[0]->GetName(), L"Parent");
+	EXPECT_THAT(GetChildNames(roots[0]->GetChildren()[0].get()), ElementsAre(L"Child"));
 }
 
 TEST_F(RecentTreeBuilderTest, RootNodesOrderedByRank)
@@ -338,7 +438,12 @@ TEST_F(RecentTreeBuilderTest, RootNodesOrderedByRank)
 
 	auto roots = BuildTree();
 
-	EXPECT_THAT(GetRootNames(roots), ElementsAre(L"B", L"C", L"A"));
+	// All items are on drive C:, so they share a single node for that drive, with the children
+	// ordered by rank.
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+	EXPECT_EQ(roots[0]->GetRank(), 0);
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"B", L"C", L"A"));
 }
 
 TEST_F(RecentTreeBuilderTest, VirtualFolderIsAlwaysRoot)
@@ -401,12 +506,14 @@ TEST_F(RecentTreeBuilderTest, ChildrenOfDeletedItemReattachToNextTrackedAncestor
 	auto roots = BuildTree(&pathStatusChecker);
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetName(), L"A");
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	EXPECT_EQ(aNode->GetName(), L"A");
 
 	// The deleted item itself should be gone, with its child reattached to the next tracked
 	// ancestor (C:\A) via a recomputed chain node.
-	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
-	const RecentTreeNode *chainNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
+	const RecentTreeNode *chainNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(chainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_EQ(chainNode->GetName(), L"B");
 	EXPECT_EQ(chainNode->GetFullPath(), L"C:\\A\\B");
@@ -415,7 +522,7 @@ TEST_F(RecentTreeBuilderTest, ChildrenOfDeletedItemReattachToNextTrackedAncestor
 	EXPECT_THAT(GetChildNames(chainNode), ElementsAre(L"C"));
 }
 
-TEST_F(RecentTreeBuilderTest, ChildrenOfDeletedItemBecomeRoots)
+TEST_F(RecentTreeBuilderTest, ChildrenOfDeletedItemNestUnderDriveNode)
 {
 	PathStatusCheckerFake pathStatusChecker;
 	pathStatusChecker.SetStatus(L"C:\\Gone", PathStatus::Deleted);
@@ -425,7 +532,15 @@ TEST_F(RecentTreeBuilderTest, ChildrenOfDeletedItemBecomeRoots)
 	auto roots = BuildTree(&pathStatusChecker);
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_EQ(roots[0]->GetName(), L"Child");
+	EXPECT_EQ(roots[0]->GetName(), L"C:\\");
+
+	// The deleted item is gone, so its child nests underneath the drive node via a chain node
+	// for the deleted folder.
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *goneChainNode = roots[0]->GetChildren()[0].get();
+	EXPECT_EQ(goneChainNode->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(goneChainNode->GetName(), L"Gone");
+	EXPECT_THAT(GetChildNames(goneChainNode), ElementsAre(L"Child"));
 }
 
 TEST_F(RecentTreeBuilderTest, DriveRootAncestor)
@@ -483,15 +598,17 @@ TEST_F(RecentTreeBuilderTest, FileIsNeverAncestor)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	ASSERT_EQ(roots[0]->GetChildren().size(), 2u);
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 2u);
 
-	const RecentTreeNode *fileNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *fileNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(fileNode->GetItem()->GetKind(), RecentItem::Kind::File);
 	EXPECT_TRUE(fileNode->GetChildren().empty());
 
 	// The item underneath the file path can't nest underneath the file, so it's nested underneath
 	// the nearest tracked folder (C:\A) via a chain node representing the file path in between.
-	const RecentTreeNode *chainNode = roots[0]->GetChildren()[1].get();
+	const RecentTreeNode *chainNode = aNode->GetChildren()[1].get();
 	EXPECT_EQ(chainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_EQ(chainNode->GetName(), L"file.txt");
 	EXPECT_THAT(GetChildNames(chainNode), ElementsAre(L"Subfolder"));
@@ -506,8 +623,10 @@ TEST_F(RecentTreeBuilderTest, FileInsideUntrackedFolderAppearsUnderChainNode)
 
 	ASSERT_EQ(roots.size(), 1u);
 	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	const RecentTreeNode *aNode = roots[0]->GetChildren()[0].get();
+	ASSERT_EQ(aNode->GetChildren().size(), 1u);
 
-	const RecentTreeNode *chainNode = roots[0]->GetChildren()[0].get();
+	const RecentTreeNode *chainNode = aNode->GetChildren()[0].get();
 	EXPECT_EQ(chainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_THAT(GetChildNames(chainNode), ElementsAre(L"file.txt"));
 
@@ -523,7 +642,8 @@ TEST_F(RecentTreeBuilderTest, TrailingSeparatorNormalized)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"B"));
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	EXPECT_THAT(GetChildNames(roots[0]->GetChildren()[0].get()), ElementsAre(L"B"));
 }
 
 TEST_F(RecentTreeBuilderTest, TrailingSeparatorTreatedAsDuplicate)
@@ -544,7 +664,8 @@ TEST_F(RecentTreeBuilderTest, ForwardSlashesNormalized)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"B"));
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	EXPECT_THAT(GetChildNames(roots[0]->GetChildren()[0].get()), ElementsAre(L"B"));
 }
 
 TEST_F(RecentTreeBuilderTest, CaseInsensitiveAncestorMatching)
@@ -555,7 +676,8 @@ TEST_F(RecentTreeBuilderTest, CaseInsensitiveAncestorMatching)
 	auto roots = BuildTree();
 
 	ASSERT_EQ(roots.size(), 1u);
-	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"App"));
+	ASSERT_EQ(roots[0]->GetChildren().size(), 1u);
+	EXPECT_THAT(GetChildNames(roots[0]->GetChildren()[0].get()), ElementsAre(L"App"));
 }
 
 TEST_F(RecentTreeBuilderTest, EmptyPathIsSkipped)
@@ -608,14 +730,29 @@ TEST_F(RecentTreeBuilderTest, DebugDataSourceBuildsExpectedTree)
 	EXPECT_EQ(archivesChainNode->GetType(), RecentTreeNode::Type::Chain);
 	EXPECT_THAT(GetChildNames(archivesChainNode), ElementsAre(L"2023", L"2024"));
 
-	// The deleted item should be removed, with its child reattached as a root node.
-	EXPECT_EQ(FindNode(roots, L"C:\\DeletedFolder"), nullptr);
+	// The deleted item should be removed, with its child reattached underneath the node for
+	// drive C:.
+	const RecentTreeNode *deletedNode = FindNode(roots, L"C:\\DeletedFolder");
+	ASSERT_NE(deletedNode, nullptr);
+	EXPECT_EQ(deletedNode->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_EQ(deletedNode->GetItem(), nullptr);
+
 	const RecentTreeNode *deletedChildNode = FindNode(roots, L"C:\\DeletedFolder\\child");
 	ASSERT_NE(deletedChildNode, nullptr);
-	EXPECT_THAT(GetRootNames(roots), Contains(L"child"));
+	EXPECT_THAT(GetRootNames(roots), Contains(L"C:\\"));
 
-	// The unreachable item should be kept.
+	// The unreachable item should be kept, underneath a node for its share.
 	EXPECT_NE(FindNode(roots, L"\\\\offline\\volume\\docs"), nullptr);
+	const RecentTreeNode *offlineShareNode = FindNode(roots, L"\\\\offline\\volume");
+	ASSERT_NE(offlineShareNode, nullptr);
+	EXPECT_EQ(offlineShareNode->GetType(), RecentTreeNode::Type::Chain);
+
+	// The items underneath \\server\share should share a single node for that share (which also
+	// contains the file that has no tracked ancestor).
+	const RecentTreeNode *shareNode = FindNode(roots, L"\\\\server\\share");
+	ASSERT_NE(shareNode, nullptr);
+	EXPECT_EQ(shareNode->GetType(), RecentTreeNode::Type::Chain);
+	EXPECT_THAT(GetChildNames(shareNode), ElementsAre(L"data", L"readme.txt"));
 
 	// The virtual items should be root nodes.
 	EXPECT_NE(FindNode(roots, L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"), nullptr);

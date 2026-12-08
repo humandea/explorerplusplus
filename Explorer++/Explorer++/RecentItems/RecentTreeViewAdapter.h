@@ -70,6 +70,14 @@ private:
 	void CollectObsoleteNodes(TreeViewNode *currentNode,
 		const std::set<std::wstring, CaseInsensitiveLess> &desiredPaths,
 		std::vector<TreeViewNode *> &obsoleteNodes);
+
+	// Removes a node whose type no longer matches the desired node at the same path, along with
+	// its children. The nodes in the subtree are also removed from currentNodes, so that the
+	// desired nodes at those paths are added fresh.
+	void ForgetStaleNodes(RecentTreeViewNode *staleNode, CurrentNodesMap &currentNodes);
+
+	static bool IsSameNodeType(const RecentTreeViewNode *viewNode,
+		const RecentTreeNode *recentTreeNode);
 	static int GetSortCategory(const RecentTreeViewNode *node);
 
 	std::unordered_map<const RecentTreeNode *, RecentTreeViewNode *> m_recentTreeNodeMap;

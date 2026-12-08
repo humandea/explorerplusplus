@@ -131,6 +131,35 @@ TEST_F(RecentTreeViewAdapterTest, SiblingsAreOrderedByRank)
 		ElementsAre(L"archives", L"logs", L"notes.txt", L"build"));
 }
 
+// Exposes CompareNodes() for testing.
+class TestableRecentTreeViewAdapter : public RecentTreeViewAdapter
+{
+public:
+	using RecentTreeViewAdapter::CompareNodes;
+};
+
+TEST_F(RecentTreeViewAdapterTest, DriveRootsOrderedByPathInAlphabeticalMode)
+{
+	// The display name of a drive is its volume label, but drives should be ordered by their
+	// path (i.e. by drive letter) in alphabetical mode.
+	RecentTreeViewNode driveC(std::nullopt, L"Local Disk (C:)", L"C:\\", 0, 0);
+	RecentTreeViewNode driveD(std::nullopt, L"Data (D:)", L"D:\\", 1, 0);
+	RecentTreeViewNode driveE(std::nullopt, L"E:\\", L"E:\\", 2, 0);
+
+	TestableRecentTreeViewAdapter adapter;
+	adapter.SetSortMode(RecentItemsPaneSortMode::Alphabetical);
+
+	EXPECT_TRUE(adapter.CompareNodes(&driveC, &driveD) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&driveC, &driveE) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&driveD, &driveE) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&driveD, &driveC) > 0);
+
+	// In default mode, the nodes keep their rank order.
+	adapter.SetSortMode(RecentItemsPaneSortMode::Default);
+	EXPECT_TRUE(adapter.CompareNodes(&driveC, &driveD) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&driveE, &driveD) > 0);
+}
+
 TEST_F(RecentTreeViewAdapterTest, ResetReplacesExistingNodes)
 {
 	BuildTree();
@@ -220,35 +249,52 @@ TEST_F(RecentTreeViewAdapterUpdateTest, UpdateAddsAndRemovesNodes)
 	EXPECT_EQ(FindNode(m_adapter.GetRoot(), L"C:\\B"), nullptr);
 }
 
-TEST_F(RecentTreeViewAdapterUpdateTest, UpdateReParentsNodes)
+TEST_F(RecentTreeViewAdapterUpdateTest, UpdateReplacesChainNodeWithTrackedNode)
 {
-	// With X untracked, Y is a root node.
+	// With X untracked, Y sits underneath a chain node for X (which in turn sits underneath the
+	// node for drive C:).
 	UpdateTree({ L"C:\\X\\Y" });
 
+	int numAdded = 0;
+	int numRemoved = 0;
 	int numMoved = 0;
+	m_adapter.nodeAddedSignal.AddObserver([&numAdded](TreeViewNode *) { numAdded++; });
+	m_adapter.nodeRemovedSignal.AddObserver([&numRemoved](TreeViewNode *) { numRemoved++; });
 	m_adapter.nodeMovedSignal.AddObserver([&numMoved](TreeViewNode *, const TreeViewNode *, size_t,
 											  const TreeViewNode *, size_t) { numMoved++; });
 
-	// Once X is tracked, Y should be moved underneath it.
+	// Once X is tracked, the chain node for X should be replaced by a tracked node, since a
+	// node's type can't be changed in place. The replaced node's child (Y) is re-added as well.
 	UpdateTree({ L"C:\\X", L"C:\\X\\Y" });
 
-	EXPECT_EQ(numMoved, 1);
+	EXPECT_EQ(numAdded, 2);
+	EXPECT_EQ(numRemoved, 1);
+	EXPECT_EQ(numMoved, 0);
 
 	auto *nodeX = FindNode(m_adapter.GetRoot(), L"C:\\X");
 	auto *nodeY = FindNode(m_adapter.GetRoot(), L"C:\\X\\Y");
 	ASSERT_NE(nodeX, nullptr);
 	ASSERT_NE(nodeY, nullptr);
 	EXPECT_EQ(nodeY->GetParent(), nodeX);
+
+	// The tracked node should have an item (the chain node didn't).
+	ASSERT_NE(nodeX->GetItem(), nullptr);
 }
 
 TEST_F(RecentTreeViewAdapterUpdateTest, UpdateRepositionsNodesOnRankChange)
 {
 	UpdateTree({ L"C:\\A", L"C:\\B" });
-	EXPECT_THAT(GetChildNames(m_adapter.GetRoot()), ElementsAre(L"A", L"B"));
+
+	auto *driveNode = FindNode(m_adapter.GetRoot(), L"C:\\");
+	ASSERT_NE(driveNode, nullptr);
+	EXPECT_THAT(GetChildNames(driveNode), ElementsAre(L"A", L"B"));
 
 	// B now has a better rank than A, so the nodes should swap position.
 	UpdateTree({ L"C:\\B", L"C:\\A" });
-	EXPECT_THAT(GetChildNames(m_adapter.GetRoot()), ElementsAre(L"B", L"A"));
+
+	driveNode = FindNode(m_adapter.GetRoot(), L"C:\\");
+	ASSERT_NE(driveNode, nullptr);
+	EXPECT_THAT(GetChildNames(driveNode), ElementsAre(L"B", L"A"));
 }
 
 #endif

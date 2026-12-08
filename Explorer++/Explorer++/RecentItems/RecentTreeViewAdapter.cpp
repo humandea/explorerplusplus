@@ -102,7 +102,7 @@ void RecentTreeViewAdapter::UpdateNode(const RecentTreeNode *recentTreeNode,
 	RecentTreeViewNode *viewNode = nullptr;
 	auto currentItr = currentNodes.find(recentTreeNode->GetFullPath());
 
-	if (currentItr != currentNodes.end())
+	if (currentItr != currentNodes.end() && IsSameNodeType(currentItr->second, recentTreeNode))
 	{
 		// The node already exists, so its rank is updated (silently - nodes are repositioned
 		// explicitly once all ranks have been updated).
@@ -117,6 +117,16 @@ void RecentTreeViewAdapter::UpdateNode(const RecentTreeNode *recentTreeNode,
 	}
 	else
 	{
+		if (currentItr != currentNodes.end())
+		{
+			// A node exists at this path, but its type has changed (a chain node has become a
+			// tracked node, or the other way around). Since a node's type can't be changed in
+			// place, the existing node is replaced by the new node added below.
+			auto *staleNode = currentItr->second;
+			ForgetStaleNodes(staleNode, currentNodes);
+			RemoveNode(staleNode);
+		}
+
 		auto node = CreateViewNode(recentTreeNode, iconManager);
 		viewNode = static_cast<RecentTreeViewNode *>(
 			AddNode(desiredParentViewNode ? desiredParentViewNode : GetRoot(), std::move(node)));
@@ -128,6 +138,24 @@ void RecentTreeViewAdapter::UpdateNode(const RecentTreeNode *recentTreeNode,
 	{
 		UpdateNode(child.get(), viewNode, currentNodes, desiredPaths, pendingMoves, iconManager);
 	}
+}
+
+void RecentTreeViewAdapter::ForgetStaleNodes(RecentTreeViewNode *staleNode,
+	CurrentNodesMap &currentNodes)
+{
+	currentNodes.erase(staleNode->GetFullPath());
+
+	for (const auto &child : staleNode->GetChildren())
+	{
+		ForgetStaleNodes(static_cast<RecentTreeViewNode *>(child.get()), currentNodes);
+	}
+}
+
+bool RecentTreeViewAdapter::IsSameNodeType(const RecentTreeViewNode *viewNode,
+	const RecentTreeNode *recentTreeNode)
+{
+	return (viewNode->GetItem() != nullptr)
+		== (recentTreeNode->GetType() == RecentTreeNode::Type::Tracked);
 }
 
 void RecentTreeViewAdapter::CollectObsoleteNodes(TreeViewNode *currentNode,
@@ -297,7 +325,14 @@ std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first
 			return firstCategory <=> secondCategory;
 		}
 
-		auto comparison = _wcsicmp(firstNode->GetText().c_str(), secondNode->GetText().c_str());
+		// Root paths are ordered by their full path (i.e. by drive letter for drives), rather
+		// than by their display name (which is the volume label for drives).
+		std::wstring comparisonFirstName =
+			(firstCategory == 1) ? firstNode->GetFullPath() : firstNode->GetText();
+		std::wstring comparisonSecondName =
+			(firstCategory == 1) ? secondNode->GetFullPath() : secondNode->GetText();
+
+		auto comparison = _wcsicmp(comparisonFirstName.c_str(), comparisonSecondName.c_str());
 
 		if (comparison != 0)
 		{

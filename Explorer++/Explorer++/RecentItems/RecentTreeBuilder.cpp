@@ -20,6 +20,23 @@ struct CaseInsensitiveLess
 	}
 };
 
+// The same, for (ancestor path, gap) keys.
+struct CaseInsensitivePairLess
+{
+	bool operator()(const std::pair<std::wstring, std::wstring> &first,
+		const std::pair<std::wstring, std::wstring> &second) const
+	{
+		int rootResult = _wcsicmp(first.first.c_str(), second.first.c_str());
+
+		if (rootResult != 0)
+		{
+			return rootResult < 0;
+		}
+
+		return _wcsicmp(first.second.c_str(), second.second.c_str()) < 0;
+	}
+};
+
 // A tracked item, along with its path in a comparable form.
 struct TrackedItem
 {
@@ -71,6 +88,42 @@ bool IsUncRoot(const std::wstring &comparablePath)
 bool IsPathRoot(const std::wstring &comparablePath)
 {
 	return IsDriveRoot(comparablePath) || IsUncRoot(comparablePath);
+}
+
+// Returns the root path (drive root or UNC root) the given comparable path is on, or an empty
+// string if the path doesn't have one.
+std::wstring GetRootPath(const std::wstring &comparablePath)
+{
+	// e.g. "C:\Folder" -> "C:". The separator check distinguishes drive paths from virtual
+	// (GUID-style) paths, which also start with a colon.
+	if (comparablePath.size() >= 2 && comparablePath[1] == L':'
+		&& (comparablePath.size() == 2 || comparablePath[2] == L'\\'))
+	{
+		return comparablePath.substr(0, 2);
+	}
+
+	if (comparablePath.starts_with(L"\\\\"))
+	{
+		size_t firstSeparator = comparablePath.find(L'\\', 2);
+
+		if (firstSeparator == std::wstring::npos)
+		{
+			// e.g. "\\server".
+			return comparablePath;
+		}
+
+		size_t secondSeparator = comparablePath.find(L'\\', firstSeparator + 1);
+
+		if (secondSeparator == std::wstring::npos)
+		{
+			// e.g. "\\server\share".
+			return comparablePath;
+		}
+
+		return comparablePath.substr(0, secondSeparator);
+	}
+
+	return {};
 }
 
 // Indicates whether prefix is a proper prefix of path, ending on a path separator boundary. Root
@@ -204,8 +257,86 @@ std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
 
 	// Keyed on (ancestor path, gap), so that tracked children that share the same tracked
 	// ancestor and an identical gap share a single chain node.
-	std::map<std::pair<std::wstring, std::wstring>, RecentTreeNode *> chainNodes;
+	std::map<std::pair<std::wstring, std::wstring>, RecentTreeNode *, CaseInsensitivePairLess>
+		chainNodes;
+
+	// Keyed on root path, so that items that are on the same drive (or UNC share) but don't have
+	// a tracked ancestor share a single node for that root.
+	std::map<std::wstring, RecentTreeNode *, CaseInsensitiveLess> rootChainNodes;
+
 	std::vector<std::unique_ptr<RecentTreeNode>> roots;
+
+	// Attaches an item without a tracked ancestor underneath a chain node for its root path
+	// (drive root or UNC root), either directly or via a chain node for the gap in between. That
+	// way, only special folders and root paths appear at the top level of the tree. Returns false
+	// if the item's path doesn't have a root (or is otherwise parentless), in which case the item
+	// stays a root node.
+	auto attachToRootNode = [&](const TrackedItem &trackedItem,
+								std::unique_ptr<RecentTreeNode> &node) -> bool
+	{
+		std::wstring parentPath = GetParentPath(trackedItem.comparablePath);
+
+		if (parentPath.empty())
+		{
+			return false;
+		}
+
+		std::wstring rootPath = GetRootPath(trackedItem.comparablePath);
+
+		if (rootPath.empty())
+		{
+			return false;
+		}
+
+		RecentTreeNode *rootNode = nullptr;
+		auto [rootIterator, rootInserted] = rootChainNodes.try_emplace(rootPath, nullptr);
+
+		if (rootInserted)
+		{
+			// The root node is created the first time a child needs it. Since items are
+			// processed in rank order, the rank of the first child is the best rank of any child
+			// of the root node.
+			std::wstring rootName = GetNameFromComparablePath(rootPath);
+			auto rootChainNode = std::make_unique<RecentTreeNode>(RecentTreeNode::Type::Chain,
+				rootName, rootName, trackedItem.item.GetRank(), std::nullopt);
+			rootNode = rootChainNode.get();
+			rootIterator->second = rootNode;
+			roots.push_back(std::move(rootChainNode));
+		}
+		else
+		{
+			rootNode = rootIterator->second;
+		}
+
+		if (_wcsicmp(parentPath.c_str(), rootPath.c_str()) == 0)
+		{
+			// The item is a direct child of the root (e.g. "C:\Folder" on drive C:).
+			rootNode->AddChild(std::move(node));
+			return true;
+		}
+
+		// The gap is the path in between the root and the item's parent folder.
+		std::wstring gap = parentPath.substr(rootPath.size());
+
+		while (!gap.empty() && gap.front() == L'\\')
+		{
+			gap.erase(gap.begin());
+		}
+
+		auto [iterator, inserted] = chainNodes.try_emplace(std::make_pair(rootPath, gap), nullptr);
+
+		if (inserted)
+		{
+			auto chainNode = std::make_unique<RecentTreeNode>(RecentTreeNode::Type::Chain, gap,
+				JoinPath(GetNameFromComparablePath(rootPath), gap), trackedItem.item.GetRank(),
+				std::nullopt);
+			iterator->second = chainNode.get();
+			rootNode->AddChild(std::move(chainNode));
+		}
+
+		iterator->second->AddChild(std::move(node));
+		return true;
+	};
 
 	// Items are processed in rank order. That way, children are added to their parent in rank
 	// order and a chain node is created at the rank of its best-ranked child (i.e. the first
@@ -243,7 +374,11 @@ std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
 
 		if (!ancestor)
 		{
-			roots.push_back(std::move(ownedNodes[index]));
+			if (!attachToRootNode(trackedItem, ownedNodes[index]))
+			{
+				roots.push_back(std::move(ownedNodes[index]));
+			}
+
 			continue;
 		}
 
