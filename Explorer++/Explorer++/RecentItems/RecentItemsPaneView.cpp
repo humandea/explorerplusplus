@@ -19,7 +19,7 @@ RecentItemsPaneView::RecentItemsPaneView(ViewBase *parent, MenuHelpTextHost *men
 	const ThemeManager *themeManager, const Config *config, const ResourceLoader *resourceLoader) :
 	ViewBase(CreateRecentItemsPane(parent)),
 	m_toolbarView(this, menuHelpTextHost, config),
-	m_fileToolbarView(this, menuHelpTextHost, config),
+	m_rightToolbarView(this, menuHelpTextHost, config),
 	m_captionText(resourceLoader->LoadString(IDS_RECENT_ITEMS_WINDOW_TEXT)),
 	m_themeManager(themeManager),
 	m_sizingCursor(LoadCursor(nullptr, IDC_SIZEWE))
@@ -36,7 +36,7 @@ RecentItemsPaneView::RecentItemsPaneView(ViewBase *parent, MenuHelpTextHost *men
 	m_fontSetter = std::make_unique<MainFontSetter>(GetHWND(), config);
 
 	m_toolbarView.AddSizeRequirementsChangedObserver([this] { OnCaptionMetricsChanged(); });
-	m_fileToolbarView.AddSizeRequirementsChangedObserver([this] { OnCaptionMetricsChanged(); });
+	m_rightToolbarView.AddSizeRequirementsChangedObserver([this] { OnCaptionMetricsChanged(); });
 }
 
 HWND RecentItemsPaneView::CreateRecentItemsPane(ViewBase *parent)
@@ -74,9 +74,9 @@ RecentItemsPaneToolbarView *RecentItemsPaneView::GetToolbarView()
 	return &m_toolbarView;
 }
 
-RecentItemsPaneToolbarView *RecentItemsPaneView::GetFileToolbarView()
+RecentItemsPaneToolbarView *RecentItemsPaneView::GetRightToolbarView()
 {
-	return &m_fileToolbarView;
+	return &m_rightToolbarView;
 }
 
 void RecentItemsPaneView::SetCaptionText(const std::wstring &text)
@@ -232,10 +232,10 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 	auto toolbarWidth = m_toolbarView.MaybeGetIdealWidth();
 	CHECK(toolbarWidth);
 
-	auto fileToolbarWidth = m_fileToolbarView.MaybeGetIdealWidth();
+	auto fileToolbarWidth = m_rightToolbarView.MaybeGetIdealWidth();
 	CHECK(fileToolbarWidth);
 
-	auto toolbarHeight = std::max(m_toolbarView.GetHeight(), m_fileToolbarView.GetHeight());
+	auto toolbarHeight = std::max(m_toolbarView.GetHeight(), m_rightToolbarView.GetHeight());
 	auto toolbarVerticalPadding =
 		dpiCompatibility.ScaleValue(GetHWND(), TOOLBAR_SECTION_VERTICAL_PADDING);
 
@@ -246,7 +246,7 @@ void RecentItemsPaneView::UpdateLayout(int width, int height)
 		captionHorizontalPadding, captionSectionHeight + toolbarVerticalPadding, *toolbarWidth,
 		toolbarHeight, SWP_NOZORDER);
 
-	deferInfo = DeferWindowPos(deferInfo, m_fileToolbarView.GetHWND(), nullptr,
+	deferInfo = DeferWindowPos(deferInfo, m_rightToolbarView.GetHWND(), nullptr,
 		width - *fileToolbarWidth - captionHorizontalPadding,
 		captionSectionHeight + toolbarVerticalPadding, *fileToolbarWidth, toolbarHeight,
 		SWP_NOZORDER);

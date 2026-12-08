@@ -10,3 +10,9 @@ enum class RecentItemsPaneMode
 	History,
 	FrequentLocations
 };
+
+enum class RecentItemsPaneSortMode
+{
+	Default,
+	Alphabetical
+};

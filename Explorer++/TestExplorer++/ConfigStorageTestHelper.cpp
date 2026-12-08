@@ -15,6 +15,8 @@ Config BuildReference()
 	config.language = MAKELANGID(LANG_FRENCH, SUBLANG_FRENCH);
 	config.defaultTabDirectory = L"C:\\";
 	config.alwaysOpenNewTab = true;
+	config.recentItemsPaneMode = RecentItemsPaneMode::FrequentLocations;
+	config.recentItemsSortAlphabetically = true;
 	config.scaleFolderTreeRowSpacingWithFont = true;
 	config.infoTipType = InfoTipType::Custom;
 	config.displayWindowCentreColor = RGB(255, 0, 0);

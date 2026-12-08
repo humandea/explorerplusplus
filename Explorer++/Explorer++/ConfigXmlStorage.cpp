@@ -200,6 +200,9 @@ void LoadFromNode(IXMLDOMNode *settingsNode, Config &config)
 	GetBoolSetting(settingsNode, L"ShowFilePreviews", config.showFilePreviews);
 	GetBoolSetting(settingsNode, L"ShowFolders", config.showFolders);
 	GetBoolSetting(settingsNode, L"ShowRecentItemsPane", config.showRecentItemsPane);
+	GetEnumSetting(settingsNode, L"RecentItemsPaneMode", config.recentItemsPaneMode);
+	GetBoolSetting(settingsNode, L"RecentItemsSortAlphabetically",
+		config.recentItemsSortAlphabetically);
 	GetBoolSetting(settingsNode, L"ShowFolderSizes", config.globalFolderSettings.showFolderSizes);
 	GetBoolSetting(settingsNode, L"ShowFriendlyDates",
 		config.globalFolderSettings.showFriendlyDates);
@@ -412,6 +415,12 @@ void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *settingsNode, cons
 		XMLSettings::EncodeBoolValue(config.showFolders.get()));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"ShowRecentItemsPane", XMLSettings::EncodeBoolValue(config.showRecentItemsPane.get()));
+	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
+		L"RecentItemsPaneMode",
+		XMLSettings::EncodeIntValue(static_cast<int>(config.recentItemsPaneMode)));
+	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
+		L"RecentItemsSortAlphabetically",
+		XMLSettings::EncodeBoolValue(config.recentItemsSortAlphabetically));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"ShowFolderSizes",
 		XMLSettings::EncodeBoolValue(config.globalFolderSettings.showFolderSizes));

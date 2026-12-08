@@ -243,6 +243,39 @@ RecentTreeViewNode *RecentTreeViewAdapter::MaybeGetNodeForRecentTreeNode(
 	return itr->second;
 }
 
+int RecentTreeViewAdapter::GetSortCategory(const RecentTreeViewNode *node)
+{
+	const std::wstring &path = node->GetFullPath();
+
+	if (path.starts_with(L"::"))
+	{
+		// Virtual item (special folder).
+		return 0;
+	}
+
+	if (path.size() >= 2 && path[1] == L':')
+	{
+		// Drive root.
+		return 1;
+	}
+
+	if (path.starts_with(L"\\\\")
+		&& (path.find(L'\\', 2) == std::wstring::npos
+			|| path.find(L'\\', path.find(L'\\', 2) + 1) == std::wstring::npos))
+	{
+		// UNC root (\\server or \\server\share).
+		return 1;
+	}
+
+	// A regular folder or file.
+	return 2;
+}
+
+void RecentTreeViewAdapter::SetSortMode(RecentItemsPaneSortMode sortMode)
+{
+	m_sortMode = sortMode;
+}
+
 std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first,
 	const TreeViewNode *second) const
 {
@@ -250,6 +283,30 @@ std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first
 	// here).
 	auto *firstNode = static_cast<const RecentTreeViewNode *>(first);
 	auto *secondNode = static_cast<const RecentTreeViewNode *>(second);
+
+	if (m_sortMode == RecentItemsPaneSortMode::Alphabetical)
+	{
+		// Virtual items (special folders) are always root nodes and sort before everything else.
+		// Drive/UNC roots can also only be root nodes and sort after those. Everything else sorts
+		// by name.
+		auto firstCategory = GetSortCategory(firstNode);
+		auto secondCategory = GetSortCategory(secondNode);
+
+		if (firstCategory != secondCategory)
+		{
+			return firstCategory <=> secondCategory;
+		}
+
+		auto comparison = _wcsicmp(firstNode->GetText().c_str(), secondNode->GetText().c_str());
+
+		if (comparison != 0)
+		{
+			return comparison < 0 ? std::weak_ordering::less : std::weak_ordering::greater;
+		}
+
+		// Identical names fall back to rank order, to keep the ordering deterministic.
+		return firstNode->GetRank() <=> secondNode->GetRank();
+	}
 
 	// The siblings in the tree built by RecentTreeBuilder are already ordered by rank, so the
 	// existing order simply has to be preserved here.

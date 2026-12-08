@@ -26,6 +26,10 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowFolders", config.showFolders);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowRecentItemsPane",
 		config.showRecentItemsPane);
+	RegistrySettings::ReadEnumValue(settingsKey, L"RecentItemsPaneMode",
+		config.recentItemsPaneMode);
+	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"RecentItemsSortAlphabetically",
+		config.recentItemsSortAlphabetically);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowAddressBar",
 		config.showAddressBar);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowToolbar",
@@ -243,6 +247,10 @@ void SaveToKey(HKEY settingsKey, const Config &config)
 	RegistrySettings::SaveDword(settingsKey, L"ShowFolders", config.showFolders.get());
 	RegistrySettings::SaveDword(settingsKey, L"ShowRecentItemsPane",
 		config.showRecentItemsPane.get());
+	RegistrySettings::SaveDword(settingsKey, L"RecentItemsPaneMode",
+		static_cast<DWORD>(config.recentItemsPaneMode));
+	RegistrySettings::SaveDword(settingsKey, L"RecentItemsSortAlphabetically",
+		config.recentItemsSortAlphabetically);
 	RegistrySettings::SaveDword(settingsKey, L"ShowAddressBar", config.showAddressBar.get());
 	RegistrySettings::SaveDword(settingsKey, L"ShowToolbar", config.showMainToolbar.get());
 	RegistrySettings::SaveDword(settingsKey, L"ShowBookmarksToolbar",

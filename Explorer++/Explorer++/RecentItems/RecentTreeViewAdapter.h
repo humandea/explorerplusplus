@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "RecentItemsPaneMode.h"
 #include "TreeViewAdapter.h"
 #include <map>
 #include <memory>
@@ -36,6 +37,11 @@ public:
 
 	RecentTreeViewNode *MaybeGetNodeForRecentTreeNode(const RecentTreeNode *recentTreeNode) const;
 
+	// Sets the ordering used between siblings. In Default mode, siblings keep the order of the
+	// underlying list (i.e. rank order). In Alphabetical mode, siblings are sorted by name, with
+	// special folders placed before drive roots at the top level.
+	void SetSortMode(RecentItemsPaneSortMode sortMode);
+
 protected:
 	std::weak_ordering CompareNodes(const TreeViewNode *first,
 		const TreeViewNode *second) const override;
@@ -64,6 +70,8 @@ private:
 	void CollectObsoleteNodes(TreeViewNode *currentNode,
 		const std::set<std::wstring, CaseInsensitiveLess> &desiredPaths,
 		std::vector<TreeViewNode *> &obsoleteNodes);
+	static int GetSortCategory(const RecentTreeViewNode *node);
 
 	std::unordered_map<const RecentTreeNode *, RecentTreeViewNode *> m_recentTreeNodeMap;
+	RecentItemsPaneSortMode m_sortMode = RecentItemsPaneSortMode::Default;
 };

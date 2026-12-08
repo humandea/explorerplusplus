@@ -45,7 +45,10 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_browser(browser),
 	m_appServices(appServices),
 	m_iconFetcher(iconFetcher),
-	m_mode(RecentItemsPaneMode::History),
+	m_mode(appServices->GetConfig()->recentItemsPaneMode),
+	m_sortMode(appServices->GetConfig()->recentItemsSortAlphabetically
+			? RecentItemsPaneSortMode::Alphabetical
+			: RecentItemsPaneSortMode::Default),
 	m_showFiles(true),
 	m_treeView(CreateTreeView(view->GetHWND()),
 		appServices->GetPlatformContext()->GetKeyboardState(), LabelEditHandler::CreateForDialog),
@@ -68,12 +71,14 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_adapter = std::make_unique<RecentTreeViewAdapter>();
 
 	m_toolbar = std::make_unique<RecentItemsPaneToolbar>(view->GetToolbarView(),
-		view->GetFileToolbarView(), appServices->GetResourceLoader(), appServices->GetConfig(),
-		m_mode, m_showFiles, std::bind_front(&RecentItemsPane::OnModeChanged, this),
+		view->GetRightToolbarView(), appServices->GetResourceLoader(), appServices->GetConfig(),
+		m_mode, m_sortMode, m_showFiles, std::bind_front(&RecentItemsPane::OnModeChanged, this),
+		std::bind_front(&RecentItemsPane::OnSortModeChanged, this),
 		std::bind_front(&RecentItemsPane::OnShowFilesChanged, this));
 
 	m_treeView.SetAdapter(m_adapter.get());
 	m_treeView.SetDelegate(&m_delegate);
+	m_adapter->SetSortMode(m_sortMode);
 
 	m_view->SetTreeView(m_treeView.GetHWND());
 	m_view->SetResizedCallback(std::move(resizedCallback));
@@ -328,11 +333,24 @@ void RecentItemsPane::OnThemeUpdated(Theme newTheme)
 void RecentItemsPane::OnModeChanged(RecentItemsPaneMode mode)
 {
 	m_mode = mode;
+	m_appServices->GetConfig()->recentItemsPaneMode = mode;
 
 	UpdateCaptionText();
 
 	// The tree is rebuilt from the data source associated with the new mode.
 	UpdateDataSource();
+	ScheduleRebuild(true);
+}
+
+void RecentItemsPane::OnSortModeChanged(RecentItemsPaneSortMode sortMode)
+{
+	m_sortMode = sortMode;
+	m_appServices->GetConfig()->recentItemsSortAlphabetically =
+		(sortMode == RecentItemsPaneSortMode::Alphabetical);
+
+	m_adapter->SetSortMode(sortMode);
+
+	// The item list itself hasn't changed (only its ordering), so the rebuild is forced.
 	ScheduleRebuild(true);
 }
 

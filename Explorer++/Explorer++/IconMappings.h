@@ -58,6 +58,8 @@ using IconMapping = std::unordered_map<Icon, std::map<int, UINT>>;
 	{ Icon::Rename, { ICON_SIZE_MAPPINGS(IDB_RENAME##SetSuffix) } }, \
 	{ Icon::Search, { ICON_SIZE_MAPPINGS(IDB_SEARCH##SetSuffix) } }, \
 	{ Icon::SelectColumns, { ICON_SIZE_MAPPINGS(IDB_SELECT_COLUMNS##SetSuffix) } }, \
+	{ Icon::SortAlphabetical, { ICON_SIZE_MAPPINGS(IDB_SORT_ALPHABETICAL##SetSuffix) } }, \
+	{ Icon::SortDefault, { ICON_SIZE_MAPPINGS(IDB_SORT_DEFAULT##SetSuffix) } }, \
 	{ Icon::SplitFiles, { ICON_SIZE_MAPPINGS(IDB_SPLIT_FILES##SetSuffix) } }, \
 	{ Icon::Undo, { ICON_SIZE_MAPPINGS(IDB_UNDO##SetSuffix) } }, \
 	{ Icon::Up, { ICON_SIZE_MAPPINGS(IDB_UP##SetSuffix) } }, \

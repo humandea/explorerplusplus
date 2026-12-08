@@ -113,15 +113,19 @@ void RecentItemsPaneToolbar::FileToggleButton::OnClicked()
 }
 
 RecentItemsPaneToolbar::RecentItemsPaneToolbar(RecentItemsPaneToolbarView *toolbarView,
-	RecentItemsPaneToolbarView *fileToolbarView, const ResourceLoader *resourceLoader,
-	const Config *config, RecentItemsPaneMode initialMode, bool initialShowFiles,
-	ModeChangedCallback modeChangedCallback, ShowFilesChangedCallback showFilesChangedCallback) :
+	RecentItemsPaneToolbarView *rightToolbarView, const ResourceLoader *resourceLoader,
+	const Config *config, RecentItemsPaneMode initialMode,
+	RecentItemsPaneSortMode initialSortMode, bool initialShowFiles,
+	ModeChangedCallback modeChangedCallback, SortModeChangedCallback sortModeChangedCallback,
+	ShowFilesChangedCallback showFilesChangedCallback) :
 	m_toolbarView(toolbarView),
-	m_fileToolbarView(fileToolbarView),
+	m_rightToolbarView(rightToolbarView),
 	m_config(config),
 	m_mode(initialMode),
+	m_sortMode(initialSortMode),
 	m_showFiles(initialShowFiles),
 	m_modeChangedCallback(modeChangedCallback),
+	m_sortModeChangedCallback(sortModeChangedCallback),
 	m_showFilesChangedCallback(showFilesChangedCallback)
 {
 	UINT dpi = DpiCompatibility::GetInstance().GetDpiForWindow(toolbarView->GetHWND());
@@ -149,7 +153,21 @@ RecentItemsPaneToolbar::RecentItemsPaneToolbar(RecentItemsPaneToolbarView *toolb
 		resourceLoader->LoadString(IDS_RECENT_ITEMS_PANE_FILES), m_imageListMappings.at(Icon::File),
 		m_fileGrayscaleImageIndex, m_showFiles);
 	m_fileToggleButton = fileToggleButton.get();
-	fileToolbarView->AddButton(std::move(fileToggleButton), 0);
+	toolbarView->AddButton(std::move(fileToggleButton), 2);
+
+	auto sortDefaultButton = std::make_unique<SortModeButton>(this,
+		RecentItemsPaneSortMode::Default,
+		resourceLoader->LoadString(IDS_RECENT_ITEMS_PANE_SORT_DEFAULT),
+		m_imageListMappings.at(Icon::SortDefault));
+	m_sortDefaultButton = sortDefaultButton.get();
+	rightToolbarView->AddButton(std::move(sortDefaultButton), 0);
+
+	auto sortAlphabeticalButton = std::make_unique<SortModeButton>(this,
+		RecentItemsPaneSortMode::Alphabetical,
+		resourceLoader->LoadString(IDS_RECENT_ITEMS_PANE_SORT_ALPHABETICAL),
+		m_imageListMappings.at(Icon::SortAlphabetical));
+	m_sortAlphabeticalButton = sortAlphabeticalButton.get();
+	rightToolbarView->AddButton(std::move(sortAlphabeticalButton), 1);
 }
 
 void RecentItemsPaneToolbar::CreateImageLists(const ResourceLoader *resourceLoader, UINT dpi)
@@ -159,12 +177,12 @@ void RecentItemsPaneToolbar::CreateImageLists(const ResourceLoader *resourceLoad
 
 	std::tie(m_imageListSmall, m_imageListMappings) =
 		ResourceHelper::CreateIconImageList(resourceLoader, dpiScaledSizeSmall, dpiScaledSizeSmall,
-			{ Icon::History, Icon::Frequent, Icon::File });
+			{ Icon::History, Icon::Frequent, Icon::File, Icon::SortDefault, Icon::SortAlphabetical });
 
 	IconImageListMapping largeImageListMappings;
 	std::tie(m_imageListLarge, largeImageListMappings) =
 		ResourceHelper::CreateIconImageList(resourceLoader, dpiScaledSizeLarge, dpiScaledSizeLarge,
-			{ Icon::History, Icon::Frequent, Icon::File });
+			{ Icon::History, Icon::Frequent, Icon::File, Icon::SortDefault, Icon::SortAlphabetical });
 
 	// When the config option to use large toolbar icons is toggled, the image list assigned to
 	// the toolbar controls will be changed. The image indexes for the buttons won't be updated,
@@ -213,7 +231,7 @@ void RecentItemsPaneToolbar::SetToolbarImageList()
 	}
 
 	m_toolbarView->SetImageList(imageList);
-	m_fileToolbarView->SetImageList(imageList);
+	m_rightToolbarView->SetImageList(imageList);
 }
 
 void RecentItemsPaneToolbar::OnUseLargeToolbarIconsUpdated(BOOL newValue)
@@ -228,9 +246,55 @@ RecentItemsPaneMode RecentItemsPaneToolbar::GetMode() const
 	return m_mode;
 }
 
+RecentItemsPaneSortMode RecentItemsPaneToolbar::GetSortMode() const
+{
+	return m_sortMode;
+}
+
 bool RecentItemsPaneToolbar::GetShowFiles() const
 {
 	return m_showFiles;
+}
+
+RecentItemsPaneToolbar::SortModeButton::SortModeButton(RecentItemsPaneToolbar *toolbar,
+	RecentItemsPaneSortMode sortMode, const std::wstring &text, int imageIndex) :
+	ToolbarButton(std::bind(&SortModeButton::OnClicked, this)),
+	m_toolbar(toolbar),
+	m_sortMode(sortMode),
+	m_text(text),
+	m_imageIndex(imageIndex)
+{
+}
+
+std::wstring RecentItemsPaneToolbar::SortModeButton::GetText() const
+{
+	return m_text;
+}
+
+std::optional<int> RecentItemsPaneToolbar::SortModeButton::GetImageIndex() const
+{
+	return m_imageIndex;
+}
+
+bool RecentItemsPaneToolbar::SortModeButton::ShouldShowText() const
+{
+	// This button is icon-only.
+	return false;
+}
+
+bool RecentItemsPaneToolbar::SortModeButton::IsChecked() const
+{
+	return m_toolbar->GetSortMode() == m_sortMode;
+}
+
+void RecentItemsPaneToolbar::SortModeButton::NotifyUpdated()
+{
+	NotifyParentOfUpdate();
+}
+
+void RecentItemsPaneToolbar::SortModeButton::OnClicked()
+{
+	m_toolbar->OnSortModeButtonClicked(m_sortMode);
 }
 
 void RecentItemsPaneToolbar::OnModeButtonClicked(RecentItemsPaneMode mode)
@@ -241,6 +305,31 @@ void RecentItemsPaneToolbar::OnModeButtonClicked(RecentItemsPaneMode mode)
 	}
 
 	SetMode(mode);
+}
+
+void RecentItemsPaneToolbar::SetSortMode(RecentItemsPaneSortMode sortMode)
+{
+	if (sortMode == m_sortMode)
+	{
+		return;
+	}
+
+	m_sortMode = sortMode;
+
+	// The checked state of the buttons is based on the current sort mode, so both buttons need to
+	// be updated.
+	m_sortDefaultButton->NotifyUpdated();
+	m_sortAlphabeticalButton->NotifyUpdated();
+
+	if (m_sortModeChangedCallback)
+	{
+		m_sortModeChangedCallback(m_sortMode);
+	}
+}
+
+void RecentItemsPaneToolbar::OnSortModeButtonClicked(RecentItemsPaneSortMode sortMode)
+{
+	SetSortMode(sortMode);
 }
 
 void RecentItemsPaneToolbar::SetMode(RecentItemsPaneMode mode)

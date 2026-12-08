@@ -43,6 +43,8 @@ enum class Icon
 	Rename,
 	Search,
 	SelectColumns,
+	SortAlphabetical,
+	SortDefault,
 	SplitFiles,
 	Undo,
 	Up,

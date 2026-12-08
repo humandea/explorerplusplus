@@ -10,6 +10,7 @@
 #include "FontHelper.h"
 #include "IconSet.h"
 #include "LanguageHelper.h"
+#include "RecentItems/RecentItemsPaneMode.h"
 #include "ShellBrowser/FolderSettings.h"
 #include "Theme.h"
 #include "ValueWrapper.h"
@@ -103,6 +104,10 @@ struct Config
 	// Treeview
 	bool checkPinnedToNamespaceTreeProperty = false;
 	ValueWrapper<bool> showQuickAccessInTreeView = true;
+
+	// Recent items pane
+	RecentItemsPaneMode recentItemsPaneMode = RecentItemsPaneMode::History;
+	bool recentItemsSortAlphabetically = false;
 
 	// Display window
 	ValueWrapper<COLORREF> displayWindowCentreColor = DisplayWindowDefaults::CENTRE_COLOR;

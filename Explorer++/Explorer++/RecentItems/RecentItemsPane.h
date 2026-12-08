@@ -71,6 +71,7 @@ private:
 	void UpdateCaptionText();
 	void OnThemeUpdated(Theme newTheme);
 	void OnModeChanged(RecentItemsPaneMode mode);
+	void OnSortModeChanged(RecentItemsPaneSortMode sortMode);
 	void OnDataSourceChanged();
 	void OnPathStatusesChanged();
 	void OnShowFilesChanged(bool showFiles);
@@ -83,6 +84,7 @@ private:
 	AppServices *const m_appServices;
 	IconFetcher *const m_iconFetcher;
 	RecentItemsPaneMode m_mode;
+	RecentItemsPaneSortMode m_sortMode;
 	bool m_showFiles;
 
 	std::unique_ptr<RecentItemsIconManager> m_iconManager;
