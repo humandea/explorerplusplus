@@ -30,6 +30,8 @@ using IconMapping = std::unordered_map<Icon, std::map<int, UINT>>;
 	{ Icon::CommandLine, { ICON_SIZE_MAPPINGS(IDB_COMMAND_LINE##SetSuffix) } }, \
 	{ Icon::CommandLineAdmin, { ICON_SIZE_MAPPINGS(IDB_COMMAND_LINE_ADMIN##SetSuffix) } }, \
 	{ Icon::Copy, { ICON_SIZE_MAPPINGS(IDB_COPY##SetSuffix) } }, \
+	{ Icon::CopyName, { ICON_SIZE_MAPPINGS(IDB_COPY_NAME##SetSuffix) } }, \
+	{ Icon::CopyPath, { ICON_SIZE_MAPPINGS(IDB_COPY_PATH##SetSuffix) } }, \
 	{ Icon::CopyTo, { ICON_SIZE_MAPPINGS(IDB_COPY_TO##SetSuffix) } }, \
 	{ Icon::CustomizeColors, { ICON_SIZE_MAPPINGS(IDB_CUSTOMIZE_COLORS##SetSuffix) } }, \
 	{ Icon::Cut, { ICON_SIZE_MAPPINGS(IDB_CUT##SetSuffix) } }, \

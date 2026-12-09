@@ -486,6 +486,8 @@ void ShellBrowserImpl::OnNavigationWillCommit(const NavigationRequest *request)
 	// navigation entry changes.
 	StoreCurrentlySelectedItems();
 
+	HideInfoTipPopup();
+
 	SetNavigationState(NavigationState::WillCommit);
 }
 

@@ -17,6 +17,7 @@
 #include "FileOperations.h"
 #include "FileProgressSink.h"
 #include "FolderView.h"
+#include "InfoTipPopup.h"
 #include "ItemData.h"
 #include "MainResource.h"
 #include "MassRenameDialog.h"
@@ -218,6 +219,12 @@ void ShellBrowserImpl::InitializeListView()
 		std::bind_front(&ShellBrowserImpl::OnOneClickActivateHoverTimeUpdated, this)));
 
 	m_appServices->GetWindowThemeManager()->ApplyThemeToWindowAndChildren(m_listView);
+
+	// The standard listview info tip doesn't support interactive content, so it's replaced with a
+	// custom popup (see InfoTipPopup). An empty tooltip is set on the listview, so that the
+	// standard info tip doesn't appear alongside the custom popup.
+	m_standardInfoTipWindow.reset(CreateTooltipControl(m_listView));
+	ListView_SetToolTips(m_listView, m_standardInfoTipWindow.get());
 
 	m_windowSubclasses.push_back(std::make_unique<WindowSubclass>(m_listView,
 		std::bind_front(&ShellBrowserImpl::ListViewProc, this)));

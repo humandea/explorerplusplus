@@ -15,6 +15,8 @@ enum class Icon
 	CommandLine,
 	CommandLineAdmin,
 	Copy,
+	CopyName,
+	CopyPath,
 	CopyTo,
 	CustomizeColors,
 	Cut,

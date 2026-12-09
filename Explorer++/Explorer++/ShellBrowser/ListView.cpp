@@ -9,8 +9,10 @@
 #include "ColorRuleModel.h"
 #include "ColumnHelper.h"
 #include "Config.h"
+#include "DarkModeManager.h"
 #include "FolderView.h"
 #include "IconFetcher.h"
+#include "InfoTipPopup.h"
 #include "ItemData.h"
 #include "LabelEditHandler.h"
 #include "MainResource.h"
@@ -26,7 +28,9 @@
 #include "ShellItemContextMenu.h"
 #include "ShellNavigationController.h"
 #include "ShellView.h"
+#include "../Helper/BulkClipboardWriter.h"
 #include "../Helper/CachedIcons.h"
+#include "../Helper/ClipboardHelper.h"
 #include "../Helper/DragDropHelper.h"
 #include "../Helper/FileActionHandler.h"
 #include "../Helper/Helper.h"
@@ -106,6 +110,27 @@ LRESULT ShellBrowserImpl::ListViewProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 		OnListViewMButtonUp(&pt, static_cast<UINT>(wParam));
 	}
 	break;
+
+	case WM_MOUSEMOVE:
+		OnListViewMouseMove({ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) },
+			static_cast<UINT>(wParam));
+		break;
+
+	case WM_MOUSELEAVE:
+		OnListViewMouseLeave();
+		break;
+
+	case WM_LBUTTONDOWN:
+		HideInfoTipPopup();
+		break;
+
+	case WM_TIMER:
+		if (wParam == INFO_TIP_HOVER_TIMER_ID)
+		{
+			OnInfoTipHoverTimer();
+			return 0;
+		}
+		break;
 
 	// Note that the specific HANDLE_WM_RBUTTONDOWN message cracker is used here, rather than the
 	// more generic message cracker HANDLE_MSG because it's important that the listview control
@@ -401,6 +426,10 @@ bool ShellBrowserImpl::OnMouseWheel(int xPos, int yPos, int delta, UINT keys)
 {
 	UNREFERENCED_PARAMETER(xPos);
 	UNREFERENCED_PARAMETER(yPos);
+
+	// The items scroll underneath the cursor, so any item that's currently being hovered over
+	// isn't going to be the same one by the time the scrolling finishes.
+	HideInfoTipPopup();
 
 	if (WI_IsFlagSet(keys, MK_CONTROL))
 	{
@@ -702,12 +731,8 @@ void ShellBrowserImpl::ProcessIconResult(int internalIndex, int iconIndex, int o
 
 LRESULT ShellBrowserImpl::OnListViewGetInfoTip(NMLVGETINFOTIP *getInfoTip)
 {
-	if (m_config->showInfoTips)
-	{
-		int internalIndex = GetItemInternalIndex(getInfoTip->iItem);
-		QueueInfoTipTask(internalIndex, getInfoTip->pszText);
-	}
-
+	// The standard listview info tip is replaced by a custom popup (see InfoTipPopup), so the
+	// standard tooltip text is always cleared here.
 	StringCchCopy(getInfoTip->pszText, getInfoTip->cchTextMax, L"");
 
 	return 0;
@@ -825,16 +850,176 @@ void ShellBrowserImpl::ProcessInfoTipResult(int infoTipResultId)
 		return;
 	}
 
-	TCHAR infoTipText[256];
-	StringCchCopy(infoTipText, std::size(infoTipText), result->infoTip.c_str());
+	if (m_infoTipPopup && m_infoTipPopup->IsVisible()
+		&& m_infoTipItemInternalIndex == result->itemInternalIndex)
+	{
+		m_infoTipPopup->SetText(result->infoTip);
+	}
+}
 
-	LVSETINFOTIP infoTip;
-	infoTip.cbSize = sizeof(infoTip);
-	infoTip.dwFlags = 0;
-	infoTip.iItem = *index;
-	infoTip.iSubItem = 0;
-	infoTip.pszText = infoTipText;
-	ListView_SetInfoTip(m_listView, &infoTip);
+// Shows the custom info tip popup (see InfoTipPopup) once the mouse has hovered over an item for
+// long enough. The standard listview info tip is deliberately not used here, since it doesn't
+// support interactive content.
+void ShellBrowserImpl::OnListViewMouseMove(const POINT &point, UINT keyFlags)
+{
+	if ((keyFlags & (MK_LBUTTON | MK_MBUTTON | MK_RBUTTON)) != 0)
+	{
+		HideInfoTipPopup();
+		return;
+	}
+
+	if (!m_config->showInfoTips)
+	{
+		HideInfoTipPopup();
+		return;
+	}
+
+	LVHITTESTINFO hitTestInfo = {};
+	hitTestInfo.pt = point;
+	ListView_HitTest(m_listView, &hitTestInfo);
+
+	if (hitTestInfo.iItem == -1)
+	{
+		HideInfoTipPopup();
+		return;
+	}
+
+	int internalIndex = GetItemInternalIndex(hitTestInfo.iItem);
+
+	if (m_infoTipPopup && m_infoTipPopup->IsVisible()
+		&& internalIndex == m_infoTipItemInternalIndex)
+	{
+		return;
+	}
+
+	HideInfoTipPopup();
+
+	POINT screenPoint = point;
+	ClientToScreen(m_listView, &screenPoint);
+	m_infoTipHoverPointScreen = screenPoint;
+	m_infoTipItemInternalIndex = internalIndex;
+
+	UINT mouseHoverTime;
+	SystemParametersInfo(SPI_GETMOUSEHOVERTIME, 0, &mouseHoverTime, 0);
+	SetTimer(m_listView, INFO_TIP_HOVER_TIMER_ID, mouseHoverTime, nullptr);
+
+	TrackListViewMouseLeave();
+}
+
+void ShellBrowserImpl::OnListViewMouseLeave()
+{
+	m_trackingListViewMouseLeave = false;
+
+	if (m_infoTipPopup && m_infoTipPopup->IsVisible())
+	{
+		// If the mouse has moved onto the info tip popup, the popup should stay open. It will be
+		// hidden when the mouse leaves the popup itself.
+		POINT cursorPos;
+		GetCursorPos(&cursorPos);
+
+		if (WindowFromPoint(cursorPos) == m_infoTipPopup->GetHWND())
+		{
+			return;
+		}
+	}
+
+	HideInfoTipPopup();
+}
+
+void ShellBrowserImpl::TrackListViewMouseLeave()
+{
+	if (m_trackingListViewMouseLeave)
+	{
+		return;
+	}
+
+	TRACKMOUSEEVENT trackMouseEvent = {};
+	trackMouseEvent.cbSize = sizeof(trackMouseEvent);
+	trackMouseEvent.dwFlags = TME_LEAVE;
+	trackMouseEvent.hwndTrack = m_listView;
+	TrackMouseEvent(&trackMouseEvent);
+	m_trackingListViewMouseLeave = true;
+}
+
+void ShellBrowserImpl::OnInfoTipHoverTimer()
+{
+	KillTimer(m_listView, INFO_TIP_HOVER_TIMER_ID);
+
+	if (!m_config->showInfoTips || m_infoTipItemInternalIndex == -1)
+	{
+		return;
+	}
+
+	auto index = LocateItemByInternalIndex(m_infoTipItemInternalIndex);
+
+	if (!index)
+	{
+		m_infoTipItemInternalIndex = -1;
+		return;
+	}
+
+	if (!m_infoTipPopup)
+	{
+		m_infoTipPopup = std::make_unique<InfoTipPopup>(m_listView, m_resourceLoader,
+			m_appServices->GetDarkModeManager());
+		m_infoTipPopup->SetCopyNameCallback(
+			std::bind_front(&ShellBrowserImpl::CopyInfoTipItemName, this));
+		m_infoTipPopup->SetCopyPathCallback(
+			std::bind_front(&ShellBrowserImpl::CopyInfoTipItemPath, this));
+	}
+
+	// The popup is shown with the item name initially; the full info tip text is retrieved
+	// asynchronously and will replace the initial text once it's available (see
+	// ProcessInfoTipResult).
+	std::wstring itemName = GetItemDisplayName(*index);
+	m_infoTipPopup->Show(m_infoTipHoverPointScreen, itemName);
+
+	QueueInfoTipTask(m_infoTipItemInternalIndex, itemName);
+}
+
+void ShellBrowserImpl::HideInfoTipPopup()
+{
+	KillTimer(m_listView, INFO_TIP_HOVER_TIMER_ID);
+	m_infoTipItemInternalIndex = -1;
+
+	if (m_infoTipPopup)
+	{
+		m_infoTipPopup->Hide();
+	}
+}
+
+void ShellBrowserImpl::CopyInfoTipItemName()
+{
+	auto index = LocateItemByInternalIndex(m_infoTipItemInternalIndex);
+
+	if (!index)
+	{
+		return;
+	}
+
+	const ItemInfo_t &item = GetItemByIndex(*index);
+	std::wstring itemName = item.wfd.cFileName;
+
+	if (itemName.empty())
+	{
+		itemName = item.parsingName;
+	}
+
+	BulkClipboardWriter clipboardWriter(m_clipboardStore);
+	clipboardWriter.WriteText(itemName);
+}
+
+void ShellBrowserImpl::CopyInfoTipItemPath()
+{
+	auto index = LocateItemByInternalIndex(m_infoTipItemInternalIndex);
+
+	if (!index)
+	{
+		return;
+	}
+
+	CopyItemPathsToClipboard(m_clipboardStore, { GetItemByIndex(*index).pidlComplete },
+		PathType::Parsing);
 }
 
 void ShellBrowserImpl::OnListViewItemInserted(const NMLISTVIEW *itemData)
@@ -929,6 +1114,9 @@ void ShellBrowserImpl::UpdateFileSelectionInfo(int internalIndex, BOOL selected)
 
 void ShellBrowserImpl::OnListViewKeyDown(const NMLVKEYDOWN *lvKeyDown)
 {
+	// Keyboard navigation changes the item underneath the cursor.
+	HideInfoTipPopup();
+
 	switch (lvKeyDown->wVKey)
 	{
 	case 'A':

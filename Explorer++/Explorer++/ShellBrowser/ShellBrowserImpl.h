@@ -46,6 +46,8 @@ struct BasicItemInfo_t;
 class BrowserWindow;
 class ClipboardStore;
 struct Config;
+class DarkModeManager;
+class InfoTipPopup;
 class NavigationRequest;
 struct PreservedShellBrowser;
 class ResourceLoader;
@@ -422,6 +424,8 @@ private:
 		const PidlAbsolute &directory, const std::vector<PidlChild> &items,
 		const std::wstring &verb);
 	bool OnSetCursor(HWND target);
+	static constexpr UINT_PTR INFO_TIP_HOVER_TIMER_ID = 1;
+
 	void OnListViewGetDisplayInfo(LPARAM lParam);
 	LRESULT OnListViewGetInfoTip(NMLVGETINFOTIP *getInfoTip);
 	BOOL OnListViewGetEmptyMarkup(NMLVEMPTYMARKUP *emptyMarkup);
@@ -430,6 +434,13 @@ private:
 		int internalIndex, const BasicItemInfo_t &basicItemInfo, const Config &config,
 		HINSTANCE resourceInstance, bool virtualFolder);
 	void ProcessInfoTipResult(int infoTipResultId);
+	void OnListViewMouseMove(const POINT &point, UINT keyFlags);
+	void OnListViewMouseLeave();
+	void OnInfoTipHoverTimer();
+	void HideInfoTipPopup();
+	void CopyInfoTipItemName();
+	void CopyInfoTipItemPath();
+	void TrackListViewMouseLeave();
 	void OnListViewItemInserted(const NMLISTVIEW *itemData);
 	void OnListViewItemChanged(const NMLISTVIEW *changeData);
 	void UpdateFileSelectionInfo(int internalIndex, BOOL selected);
@@ -671,6 +682,16 @@ private:
 	ctpl::thread_pool m_infoTipsThreadPool;
 	std::unordered_map<int, std::future<std::optional<InfoTipResult>>> m_infoTipResults;
 	int m_infoTipResultIDCounter;
+
+	// Replaces the standard listview info tip (which doesn't support interactive content).
+	std::unique_ptr<InfoTipPopup> m_infoTipPopup;
+
+	// An empty tooltip that's set on the listview, so that the standard info tip doesn't appear
+	// alongside the custom popup.
+	wil::unique_hwnd m_standardInfoTipWindow;
+	int m_infoTipItemInternalIndex = -1;
+	POINT m_infoTipHoverPointScreen = {};
+	bool m_trackingListViewMouseLeave = false;
 
 	/* Internal state. */
 	const HINSTANCE m_resourceInstance;
