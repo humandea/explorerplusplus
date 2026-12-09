@@ -327,16 +327,14 @@ std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first
 	auto secondCategory = GetSortCategory(secondNode);
 
 	// Special folders (virtual items and known folders) can only be root nodes and always appear
-	// at the top of the tree, sorted alphabetically among themselves (regardless of the sort
-	// mode).
-	if (firstCategory == 0 || secondCategory == 0)
-	{
-		if (firstCategory != secondCategory)
-		{
-			return firstCategory <=> secondCategory;
-		}
+	// at the top of the tree, before all other nodes. They're ordered according to the active
+	// sort mode, like the other nodes.
+	bool firstSpecial = (firstCategory == 0);
+	bool secondSpecial = (secondCategory == 0);
 
-		return CompareNodesByName(*firstNode, *secondNode);
+	if (firstSpecial != secondSpecial)
+	{
+		return firstSpecial ? std::weak_ordering::less : std::weak_ordering::greater;
 	}
 
 	if (m_sortMode == RecentItemsPaneSortMode::Alphabetical)
@@ -356,8 +354,8 @@ std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first
 		return CompareNodesByName(*firstNode, *secondNode);
 	}
 
-	// The siblings in the tree built by RecentTreeBuilder are already ordered by rank, so the
-	// existing order simply has to be preserved here.
+	// In default mode, the siblings in the tree built by RecentTreeBuilder are already ordered by
+	// rank, so the existing order simply has to be preserved here.
 	return firstNode->GetRank() <=> secondNode->GetRank();
 }
 
