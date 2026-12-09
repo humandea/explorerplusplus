@@ -145,12 +145,17 @@ void InfoTipPopup::UpdateDpi()
 	m_toolbarRowHeight = m_iconSize + MulDiv(TOOLBAR_ROW_PADDING * 2, m_dpi, 96);
 	m_buttonWidth = m_iconSize + MulDiv(BUTTON_PADDING * 2, m_dpi, 96);
 
-	m_font.reset();
+	// The info tip text is drawn with the same font the listview uses (i.e. the main font set in
+	// the options).
+	auto ownerFont = reinterpret_cast<HFONT>(SendMessage(m_ownerWindow, WM_GETFONT, 0, 0));
+
+	if (!ownerFont)
+	{
+		ownerFont = reinterpret_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+	}
 
 	LOGFONT logFont = {};
-	auto systemFont = static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
-	GetObject(systemFont, sizeof(logFont), &logFont);
-	logFont.lfHeight = -MulDiv(9, m_dpi, 72);
+	GetObject(ownerFont, sizeof(logFont), &logFont);
 	m_font.reset(CreateFontIndirect(&logFont));
 }
 
@@ -308,12 +313,13 @@ void InfoTipPopup::OnPaint(HDC hdc)
 	DrawTextSection(memoryDC, clientRect);
 
 	SelectObject(memoryDC, previousFont);
-	SelectObject(memoryDC, previousBitmap);
-	DeleteObject(memoryBitmap);
-	DeleteDC(memoryDC);
 
 	BitBlt(hdc, 0, 0, clientRect.right - clientRect.left, clientRect.bottom - clientRect.top,
 		memoryDC, 0, 0, SRCCOPY);
+
+	SelectObject(memoryDC, previousBitmap);
+	DeleteObject(memoryBitmap);
+	DeleteDC(memoryDC);
 }
 
 void InfoTipPopup::DrawTextSection(HDC hdc, const RECT &clientRect)

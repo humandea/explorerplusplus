@@ -874,6 +874,16 @@ void ShellBrowserImpl::OnListViewMouseMove(const POINT &point, UINT keyFlags)
 		return;
 	}
 
+	// While the popup is visible, mouse movement within the listview doesn't hide it. Otherwise,
+	// the popup would close as soon as the mouse moved across another item (e.g. while moving
+	// towards the popup), which would make it impossible to click the buttons. The popup is
+	// hidden when the mouse leaves both the popup and the listview, or when one of the buttons is
+	// clicked.
+	if (m_infoTipPopup && m_infoTipPopup->IsVisible())
+	{
+		return;
+	}
+
 	LVHITTESTINFO hitTestInfo = {};
 	hitTestInfo.pt = point;
 	ListView_HitTest(m_listView, &hitTestInfo);
@@ -885,12 +895,6 @@ void ShellBrowserImpl::OnListViewMouseMove(const POINT &point, UINT keyFlags)
 	}
 
 	int internalIndex = GetItemInternalIndex(hitTestInfo.iItem);
-
-	if (m_infoTipPopup && m_infoTipPopup->IsVisible()
-		&& internalIndex == m_infoTipItemInternalIndex)
-	{
-		return;
-	}
 
 	HideInfoTipPopup();
 
