@@ -107,7 +107,7 @@ struct Config
 
 	// Recent items pane
 	RecentItemsPaneMode recentItemsPaneMode = RecentItemsPaneMode::History;
-	bool recentItemsSortAlphabetically = false;
+	bool recentItemsSortAlphabetically = true;
 
 	// Display window
 	ValueWrapper<COLORREF> displayWindowCentreColor = DisplayWindowDefaults::CENTRE_COLOR;
