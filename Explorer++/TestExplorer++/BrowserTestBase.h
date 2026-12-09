@@ -35,6 +35,7 @@
 #include "RebarBandStorageData.h"
 #include "Runtime.h"
 #include "ShellBrowser/NavigationEvents.h"
+#include "ShellBrowser/RememberedFolderSettingsStore.h"
 #include "ShellBrowser/ShellBrowserEvents.h"
 #include "ShellIconLoaderFake.h"
 #include "SimulatedFileSystem.h"
@@ -85,6 +86,7 @@ protected:
 	ThemeManager m_themeManager;
 	NoOpWindowThemeManager m_windowThemeManager;
 	CachedIcons m_cachedIcons;
+	RememberedFolderSettingsStore m_rememberedFolderSettingsStore;
 	IconFetcherFake m_iconFetcher;
 	ShellIconLoaderFake m_shellIconLoader;
 

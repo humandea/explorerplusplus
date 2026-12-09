@@ -501,6 +501,8 @@ void ShellBrowserImpl::ColumnClicked(int iClickedColumn)
 
 				SortFolder();
 
+				RememberCurrentFolderSettings();
+
 				break;
 			}
 

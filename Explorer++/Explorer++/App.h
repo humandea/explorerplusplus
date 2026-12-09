@@ -33,6 +33,7 @@
 #include "ProcessManager.h"
 #include "Runtime.h"
 #include "ShellBrowser/NavigationEvents.h"
+#include "ShellBrowser/RememberedFolderSettingsStore.h"
 #include "ShellBrowser/ShellBrowserEvents.h"
 #include "ShellIconLoaderImpl.h"
 #include "ShellNameParserImpl.h"
@@ -114,6 +115,7 @@ private:
 	ThemeManager m_themeManager;
 	WindowThemeManagerImpl m_windowThemeManager;
 	CachedIcons m_cachedIcons;
+	RememberedFolderSettingsStore m_rememberedFolderSettingsStore;
 	IconFetcherImpl m_iconFetcher;
 	ShellIconLoaderImpl m_shellIconLoader;
 	BrowserList m_browserList;

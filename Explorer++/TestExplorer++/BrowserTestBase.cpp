@@ -63,6 +63,7 @@ void BrowserTestBase::SetUpAppServices()
 	m_appServices.SetPlatformContext(&m_platformContext);
 	m_appServices.SetPluginCommandManager(&m_pluginCommandManager);
 	m_appServices.SetPluginMenuItemsRegistry(&m_pluginMenuItemsRegistry);
+	m_appServices.SetRememberedFolderSettingsStore(&m_rememberedFolderSettingsStore);
 	m_appServices.SetResourceLoader(&m_resourceLoader);
 	m_appServices.SetRuntime(&m_runtime);
 	m_appServices.SetShellBrowserEvents(&m_shellBrowserEvents);

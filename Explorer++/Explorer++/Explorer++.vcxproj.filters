@@ -220,6 +220,9 @@
     <ClCompile Include="ShellBrowser\PreservedHistoryEntry.cpp">
       <Filter>ShellBrowser</Filter>
     </ClCompile>
+    <ClCompile Include="ShellBrowser\RememberedFolderSettingsStore.cpp">
+      <Filter>ShellBrowser</Filter>
+    </ClCompile>
     <ClCompile Include="PreservedTab.cpp">
       <Filter>Tabs</Filter>
     </ClCompile>
@@ -1207,6 +1210,12 @@
       <Filter>ShellBrowser</Filter>
     </ClInclude>
     <ClInclude Include="ShellBrowser\PreservedHistoryEntry.h">
+      <Filter>ShellBrowser</Filter>
+    </ClInclude>
+    <ClInclude Include="ShellBrowser\RememberedFolderSettings.h">
+      <Filter>ShellBrowser</Filter>
+    </ClInclude>
+    <ClInclude Include="ShellBrowser\RememberedFolderSettingsStore.h">
       <Filter>ShellBrowser</Filter>
     </ClInclude>
     <ClInclude Include="Bookmarks\BookmarkTree.h">

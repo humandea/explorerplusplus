@@ -388,6 +388,8 @@ private:
 		PCITEMID_CHILD pidlChild, WIN32_FIND_DATA &output);
 	std::vector<PidlAbsolute> GetItemsToSelectAfterNavigation(const NavigationRequest *request);
 	void SetViewModeInternal(ViewMode viewMode);
+	void ApplyFolderSettingsForDirectory(const std::wstring &directory);
+	void RememberCurrentFolderSettings();
 	void SetFirstColumnTextToCallback();
 	void SetFirstColumnTextToFilename();
 	void SetNavigationState(NavigationState navigationState);

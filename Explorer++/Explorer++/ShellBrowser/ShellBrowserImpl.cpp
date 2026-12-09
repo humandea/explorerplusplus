@@ -24,6 +24,7 @@
 #include "NavigationEvents.h"
 #include "PlatformContext.h"
 #include "PreservedShellBrowser.h"
+#include "RememberedFolderSettingsStore.h"
 #include "ResourceLoader.h"
 #include "Runtime.h"
 #include "ServiceProvider.h"
@@ -260,6 +261,8 @@ void ShellBrowserImpl::SetAutoArrangeEnabled(bool enabled)
 	m_folderSettings.autoArrangeEnabled = enabled;
 
 	ListViewHelper::SetAutoArrange(m_listView, m_folderSettings.autoArrangeEnabled);
+
+	RememberCurrentFolderSettings();
 }
 
 ViewMode ShellBrowserImpl::GetViewMode() const
@@ -305,6 +308,8 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 	case ViewMode::LargeThumbnails:
 		break;
 	}
+
+	RememberCurrentFolderSettings();
 }
 
 /* Explicitly sets the view mode within in the listview.
@@ -312,6 +317,29 @@ This function also initializes any items needed to support
 the current view mode. This MUST be done within this
 function, as when a tab is first opened, the view settings
 will need to be initialized. */
+// Remembers the current view/sort settings for the folder being displayed, so that they can be
+// restored when the folder is navigated to again. Called whenever one of those settings is
+// changed by the user (or a plugin).
+void ShellBrowserImpl::RememberCurrentFolderSettings()
+{
+	if (!m_folderVisited)
+	{
+		return;
+	}
+
+	RememberedFolderSettings settings;
+	settings.viewMode = m_folderSettings.viewMode;
+	settings.sortMode = m_folderSettings.sortMode;
+	settings.sortDirection = m_folderSettings.sortDirection;
+	settings.groupMode = m_folderSettings.groupMode;
+	settings.groupSortDirection = m_folderSettings.groupSortDirection;
+	settings.showInGroups = m_folderSettings.showInGroups;
+	settings.autoArrangeEnabled = m_folderSettings.autoArrangeEnabled;
+
+	m_appServices->GetRememberedFolderSettingsStore()->RememberSettingsForFolder(
+		m_directoryState.directory, settings);
+}
+
 void ShellBrowserImpl::SetViewModeInternal(ViewMode viewMode)
 {
 	DWORD dwStyle;
@@ -518,6 +546,8 @@ void ShellBrowserImpl::SetSortMode(SortMode sortMode)
 	m_folderSettings.sortMode = sortMode;
 
 	SortFolder();
+
+	RememberCurrentFolderSettings();
 }
 
 SortMode ShellBrowserImpl::GetGroupMode() const
@@ -533,6 +563,8 @@ void ShellBrowserImpl::SetGroupMode(SortMode groupMode)
 	{
 		MoveItemsIntoGroups();
 	}
+
+	RememberCurrentFolderSettings();
 }
 
 SortDirection ShellBrowserImpl::GetSortDirection() const
@@ -550,6 +582,8 @@ void ShellBrowserImpl::SetSortDirection(SortDirection direction)
 	m_folderSettings.sortDirection = direction;
 
 	SortFolder();
+
+	RememberCurrentFolderSettings();
 }
 
 SortDirection ShellBrowserImpl::GetGroupSortDirection() const
@@ -567,6 +601,8 @@ void ShellBrowserImpl::SetGroupSortDirection(SortDirection direction)
 	m_folderSettings.groupSortDirection = direction;
 
 	ListView_SortGroups(m_listView, GroupComparisonStub, this);
+
+	RememberCurrentFolderSettings();
 }
 
 std::wstring ShellBrowserImpl::GetItemName(int index) const

@@ -28,6 +28,7 @@ class IconFetcher;
 class ModelessDialogList;
 class NavigationEvents;
 class PlatformContext;
+class RememberedFolderSettingsStore;
 class ResourceLoader;
 class Runtime;
 class ShellBrowserEvents;
@@ -181,6 +182,11 @@ public:
 	const Plugins::PluginMenuItemsRegistry *GetPluginMenuItemsRegistry() const;
 	void SetPluginMenuItemsRegistry(Plugins::PluginMenuItemsRegistry *pluginMenuItemsRegistry);
 
+	RememberedFolderSettingsStore *GetRememberedFolderSettingsStore();
+	const RememberedFolderSettingsStore *GetRememberedFolderSettingsStore() const;
+	void SetRememberedFolderSettingsStore(
+		RememberedFolderSettingsStore *rememberedFolderSettingsStore);
+
 	ResourceLoader *GetResourceLoader();
 	const ResourceLoader *GetResourceLoader() const;
 	void SetResourceLoader(ResourceLoader *resourceLoader);
@@ -235,8 +241,9 @@ private:
 		DirectoryWatcherFactory *, DriveModel *, FeatureList *, FileActionHandler *,
 		FileFrequentLocationsModel *, FileHistoryModel *, FrequentLocationsModel *, HistoryModel *,
 		IconFetcher *, ModelessDialogList *, NavigationEvents *, PlatformContext *,
-		Plugins::PluginCommandManager *, Plugins::PluginMenuItemsRegistry *, ResourceLoader *,
-		Runtime *, ShellBrowserEvents *, ShellIconLoader *, TabEvents *, TabList *, TabRestorer *,
-		ThemeManager *, WindowThemeManager *>
+		Plugins::PluginCommandManager *, Plugins::PluginMenuItemsRegistry *,
+		RememberedFolderSettingsStore *, ResourceLoader *, Runtime *, ShellBrowserEvents *,
+		ShellIconLoader *, TabEvents *, TabList *, TabRestorer *, ThemeManager *,
+		WindowThemeManager *>
 		m_services;
 };

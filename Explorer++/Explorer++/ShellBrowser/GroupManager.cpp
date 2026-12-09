@@ -57,6 +57,8 @@ void ShellBrowserImpl::SetShowInGroups(bool showInGroups)
 	{
 		MoveItemsIntoGroups();
 	}
+
+	RememberCurrentFolderSettings();
 }
 
 int CALLBACK ShellBrowserImpl::GroupComparisonStub(int id1, int id2, void *data)

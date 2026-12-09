@@ -394,6 +394,22 @@ void AppServices::SetPluginMenuItemsRegistry(
 	Set(pluginMenuItemsRegistry);
 }
 
+RememberedFolderSettingsStore *AppServices::GetRememberedFolderSettingsStore()
+{
+	return Get<RememberedFolderSettingsStore>();
+}
+
+const RememberedFolderSettingsStore *AppServices::GetRememberedFolderSettingsStore() const
+{
+	return Get<RememberedFolderSettingsStore>();
+}
+
+void AppServices::SetRememberedFolderSettingsStore(
+	RememberedFolderSettingsStore *rememberedFolderSettingsStore)
+{
+	Set(rememberedFolderSettingsStore);
+}
+
 ResourceLoader *AppServices::GetResourceLoader()
 {
 	return Get<ResourceLoader>();

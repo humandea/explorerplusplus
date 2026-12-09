@@ -380,6 +380,7 @@
     <ClCompile Include="NavigationRequestTest.cpp" />
     <ClCompile Include="MenuViewTestHelper.cpp" />
     <ClCompile Include="ProcessManagerTest.cpp" />
+    <ClCompile Include="RememberedFolderSettingsStoreTest.cpp" />
     <ClCompile Include="RuntimeHelperTest.cpp" />
     <ClCompile Include="RuntimeTest.cpp" />
     <ClCompile Include="RuntimeTestHelper.cpp" />

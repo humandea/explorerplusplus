@@ -1442,6 +1442,7 @@
     <ClCompile Include="ShellBrowser\ShellNavigationController.cpp" />
     <ClCompile Include="ShellBrowser\PreservedShellBrowser.cpp" />
     <ClCompile Include="ShellBrowser\PreservedHistoryEntry.cpp" />
+    <ClCompile Include="ShellBrowser\RememberedFolderSettingsStore.cpp" />
     <ClCompile Include="ShellBrowser\WebBrowserApp.cpp" />
     <ClCompile Include="ShellTreeView\DirectoryModificationHandler.cpp" />
     <ClCompile Include="ShellTreeView\DropTarget.cpp" />
@@ -1933,6 +1934,8 @@
     <ClInclude Include="ShellBrowser\NavigateParams.h" />
     <ClInclude Include="ShellBrowser\PreservedShellBrowser.h" />
     <ClInclude Include="ShellBrowser\PreservedHistoryEntry.h" />
+    <ClInclude Include="ShellBrowser\RememberedFolderSettings.h" />
+    <ClInclude Include="ShellBrowser\RememberedFolderSettingsStore.h" />
     <ClInclude Include="ShellBrowser\ShellBrowserImpl.h" />
     <ClInclude Include="ShellBrowser\ItemData.h" />
     <ClInclude Include="ShellBrowser\SortHelper.h" />

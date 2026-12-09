@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 #include "ShellBrowserImpl.h"
+#include "AppServices.h"
 #include "ColumnDataRetrieval.h"
 #include "Config.h"
 #include "DocumentServiceProvider.h"
@@ -12,6 +13,7 @@
 #include "ItemData.h"
 #include "MainResource.h"
 #include "NavigationRequest.h"
+#include "RememberedFolderSettingsStore.h"
 #include "RuntimeHelper.h"
 #include "ShellEnumeratorImpl.h"
 #include "ShellNavigationController.h"
@@ -53,11 +55,53 @@ void ShellBrowserImpl::ChangeFolders(const PidlAbsolute &directory)
 	m_directoryState.directory = GetDisplayNameWithFallback(directory.Raw(), SHGDN_FORPARSING);
 	m_directoryState.virtualFolder = isVirtualFolder;
 
+	// Per-tab view memory is superseded by per-folder view memory: the view/sort settings for the
+	// folder being entered are restored from the per-folder settings store (see
+	// ApplyFolderSettingsForDirectory), rather than being carried over from the previous folder.
+	ApplyFolderSettingsForDirectory(m_directoryState.directory);
+
 	SetActiveColumnSet();
 	VerifySortMode();
 	SetViewModeInternal(m_folderSettings.viewMode);
+	ListViewHelper::SetAutoArrange(m_listView, m_folderSettings.autoArrangeEnabled);
 
 	m_folderVisited = true;
+}
+
+// Applies the settings that are remembered for the given folder (per folder, rather than per
+// tab). If the folder has been customized, its remembered settings are restored. Otherwise, the
+// global defaults are applied, so that the settings of the previous folder aren't carried over.
+// The one exception is the initial navigation of a tab, where the folder keeps the settings the
+// tab was created with (e.g. settings saved as part of a session).
+void ShellBrowserImpl::ApplyFolderSettingsForDirectory(const std::wstring &directory)
+{
+	const auto &defaultSettings = m_appServices->GetConfig()->defaultFolderSettings;
+
+	RememberedFolderSettings defaultRememberedSettings;
+	defaultRememberedSettings.viewMode = defaultSettings.viewMode;
+	defaultRememberedSettings.sortMode = defaultSettings.sortMode;
+	defaultRememberedSettings.sortDirection = defaultSettings.sortDirection;
+	defaultRememberedSettings.groupMode = defaultSettings.groupMode;
+	defaultRememberedSettings.groupSortDirection = defaultSettings.groupSortDirection;
+	defaultRememberedSettings.showInGroups = defaultSettings.showInGroups;
+	defaultRememberedSettings.autoArrangeEnabled = defaultSettings.autoArrangeEnabled;
+
+	auto resolvedSettings =
+		m_appServices->GetRememberedFolderSettingsStore()->ResolveSettingsForFolder(directory,
+			!m_folderVisited, defaultRememberedSettings);
+
+	if (!resolvedSettings)
+	{
+		return;
+	}
+
+	m_folderSettings.viewMode = resolvedSettings->viewMode;
+	m_folderSettings.sortMode = resolvedSettings->sortMode;
+	m_folderSettings.sortDirection = resolvedSettings->sortDirection;
+	m_folderSettings.groupMode = resolvedSettings->groupMode;
+	m_folderSettings.groupSortDirection = resolvedSettings->groupSortDirection;
+	m_folderSettings.showInGroups = resolvedSettings->showInGroups;
+	m_folderSettings.autoArrangeEnabled = resolvedSettings->autoArrangeEnabled;
 }
 
 void ShellBrowserImpl::PrepareToChangeFolders()

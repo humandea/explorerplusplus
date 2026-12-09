@@ -445,6 +445,9 @@
     <ClCompile Include="ShellBrowserTest.cpp">
       <Filter>ShellBrowser</Filter>
     </ClCompile>
+    <ClCompile Include="RememberedFolderSettingsStoreTest.cpp">
+      <Filter>ShellBrowser</Filter>
+    </ClCompile>
     <ClCompile Include="ClipboardHelperTest.cpp">
       <Filter>Helper\Data Exchange\Clipboard</Filter>
     </ClCompile>
