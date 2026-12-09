@@ -116,9 +116,10 @@ protected:
 	}
 
 	std::vector<std::unique_ptr<RecentTreeNode>> BuildTree(
-		const PathStatusChecker *pathStatusChecker = nullptr) const
+		const PathStatusChecker *pathStatusChecker = nullptr,
+		const SpecialFolderPathSet *specialFolderPaths = nullptr) const
 	{
-		return RecentTreeBuilder::Build(m_items, pathStatusChecker);
+		return RecentTreeBuilder::Build(m_items, pathStatusChecker, specialFolderPaths);
 	}
 
 	std::vector<RecentItem> m_items;
@@ -214,6 +215,76 @@ TEST_F(RecentTreeBuilderTest, UncItemsNestUnderShareNode)
 	const RecentTreeNode *docsChainNode = FindNode(roots, L"\\\\server\\share\\docs");
 	ASSERT_NE(docsChainNode, nullptr);
 	EXPECT_THAT(GetChildNames(docsChainNode), ElementsAre(L"notes.txt"));
+}
+
+TEST_F(RecentTreeBuilderTest, KnownFolderItemBecomesRootNode)
+{
+	SpecialFolderPathSet specialFolderPaths;
+	specialFolderPaths.insert(L"C:\\Users\\Test\\Desktop");
+
+	AddFolderItem(L"C:\\Users\\Test\\Desktop");
+
+	auto roots = BuildTree(nullptr, &specialFolderPaths);
+
+	// The known folder should be a root node (rather than being nested underneath the node for
+	// drive C:).
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Tracked);
+	EXPECT_EQ(roots[0]->GetName(), L"Desktop");
+	EXPECT_EQ(roots[0]->GetFullPath(), L"C:\\Users\\Test\\Desktop");
+}
+
+TEST_F(RecentTreeBuilderTest, KnownFolderMatchingIsCaseInsensitive)
+{
+	SpecialFolderPathSet specialFolderPaths;
+	specialFolderPaths.insert(L"C:\\Users\\Test\\Desktop");
+
+	AddFolderItem(L"c:\\users\\test\\desktop");
+
+	auto roots = BuildTree(nullptr, &specialFolderPaths);
+
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetType(), RecentTreeNode::Type::Tracked);
+}
+
+TEST_F(RecentTreeBuilderTest, ItemsUnderKnownFolderNestUnderKnownFolderNode)
+{
+	SpecialFolderPathSet specialFolderPaths;
+	specialFolderPaths.insert(L"C:\\Users\\Test\\Desktop");
+
+	AddFileItem(L"C:\\Users\\Test\\Desktop\\notes.txt");
+	AddFolderItem(L"C:\\Users\\Test\\Desktop");
+
+	auto roots = BuildTree(nullptr, &specialFolderPaths);
+
+	// The known folder should still act as an ancestor for items underneath it.
+	ASSERT_EQ(roots.size(), 1u);
+	EXPECT_EQ(roots[0]->GetName(), L"Desktop");
+	EXPECT_THAT(GetChildNames(roots[0].get()), ElementsAre(L"notes.txt"));
+}
+
+TEST_F(RecentTreeBuilderTest, KnownFolderItemIgnoresTrackedAncestor)
+{
+	SpecialFolderPathSet specialFolderPaths;
+	specialFolderPaths.insert(L"C:\\Users\\Test\\Desktop");
+
+	AddFolderItem(L"C:\\Users\\Test\\Desktop");
+	AddFolderItem(L"C:\\Users\\Test");
+
+	auto roots = BuildTree(nullptr, &specialFolderPaths);
+
+	// The known folder should be a root node, even though its parent folder is tracked. The
+	// tracked parent should be nested underneath the drive node.
+	ASSERT_EQ(roots.size(), 2u);
+	EXPECT_EQ(roots[0]->GetName(), L"Desktop");
+
+	const RecentTreeNode *driveNode = FindNode(roots, L"C:\\");
+	ASSERT_NE(driveNode, nullptr);
+	EXPECT_THAT(GetChildNames(driveNode), ElementsAre(L"Users"));
+
+	const RecentTreeNode *usersChainNode = FindNode(roots, L"C:\\Users");
+	ASSERT_NE(usersChainNode, nullptr);
+	EXPECT_THAT(GetChildNames(usersChainNode), ElementsAre(L"Test"));
 }
 
 TEST_F(RecentTreeBuilderTest, DuplicateItemIsIgnored)

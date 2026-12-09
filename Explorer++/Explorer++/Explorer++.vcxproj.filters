@@ -547,6 +547,9 @@
     <ClCompile Include="RecentItems\RecentItemsPaneView.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
+    <ClCompile Include="RecentItems\RecentItemsSpecialFolders.cpp">
+      <Filter>Recent Items</Filter>
+    </ClCompile>
     <ClCompile Include="RecentItems\RecentItemsTreeDelegate.cpp">
       <Filter>Recent Items</Filter>
     </ClCompile>
@@ -1639,6 +1642,9 @@
       <Filter>Recent Items</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\RecentItemsPaneView.h">
+      <Filter>Recent Items</Filter>
+    </ClInclude>
+    <ClInclude Include="RecentItems\RecentItemsSpecialFolders.h">
       <Filter>Recent Items</Filter>
     </ClInclude>
     <ClInclude Include="RecentItems\RecentItemsTreeDelegate.h">

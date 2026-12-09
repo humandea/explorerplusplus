@@ -5,6 +5,7 @@
 #pragma once
 
 #include "RecentItemsPaneMode.h"
+#include "RecentItemsSpecialFolders.h"
 #include "TreeViewAdapter.h"
 #include <map>
 #include <memory>
@@ -42,6 +43,10 @@ public:
 	// special folders placed before drive roots at the top level.
 	void SetSortMode(RecentItemsPaneSortMode sortMode);
 
+	// Sets the paths of the filesystem folders (e.g. the Desktop) that are treated like the
+	// virtual special folders (see RecentItemsSpecialFolders.h).
+	void SetSpecialFolderPaths(SpecialFolderPathSet specialFolderPaths);
+
 protected:
 	std::weak_ordering CompareNodes(const TreeViewNode *first,
 		const TreeViewNode *second) const override;
@@ -78,8 +83,9 @@ private:
 
 	static bool IsSameNodeType(const RecentTreeViewNode *viewNode,
 		const RecentTreeNode *recentTreeNode);
-	static int GetSortCategory(const RecentTreeViewNode *node);
+	int GetSortCategory(const RecentTreeViewNode *node) const;
 
 	std::unordered_map<const RecentTreeNode *, RecentTreeViewNode *> m_recentTreeNodeMap;
 	RecentItemsPaneSortMode m_sortMode = RecentItemsPaneSortMode::Default;
+	SpecialFolderPathSet m_specialFolderPaths;
 };

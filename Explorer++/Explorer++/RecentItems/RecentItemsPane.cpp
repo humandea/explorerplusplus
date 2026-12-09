@@ -79,6 +79,8 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_treeView.SetAdapter(m_adapter.get());
 	m_treeView.SetDelegate(&m_delegate);
 	m_adapter->SetSortMode(m_sortMode);
+	m_specialFolderPaths = GetSpecialFolderPaths();
+	m_adapter->SetSpecialFolderPaths(m_specialFolderPaths);
 
 	m_view->SetTreeView(m_treeView.GetHWND());
 	m_view->SetResizedCallback(std::move(resizedCallback));
@@ -201,7 +203,7 @@ void RecentItemsPane::BuildTree(bool force)
 	// The selection is captured before the tree is rebuilt, so that it can be restored afterwards.
 	auto selectedPath = MaybeGetSelectedNodePath();
 
-	auto roots = RecentTreeBuilder::Build(items, m_pathStatusChecker.get());
+	auto roots = RecentTreeBuilder::Build(items, m_pathStatusChecker.get(), &m_specialFolderPaths);
 	m_adapter->Update(roots, m_iconManager.get());
 
 	// The tree is always fully expanded (node collapsing is disabled), so the expansion state

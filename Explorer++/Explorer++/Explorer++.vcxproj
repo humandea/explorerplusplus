@@ -1346,6 +1346,7 @@
     <ClCompile Include="RecentItems\RecentItemsPaneToolbar.cpp" />
     <ClCompile Include="RecentItems\RecentItemsPaneToolbarView.cpp" />
     <ClCompile Include="RecentItems\RecentItemsPaneView.cpp" />
+    <ClCompile Include="RecentItems\RecentItemsSpecialFolders.cpp" />
     <ClCompile Include="RecentItems\RecentItemsTreeDelegate.cpp" />
     <ClCompile Include="RecentItems\RecentTreeViewAdapter.cpp" />
     <ClCompile Include="RecentItems\RecentTreeViewNode.cpp" />
@@ -1770,6 +1771,7 @@
     <ClInclude Include="RecentItems\RecentItemsPaneToolbar.h" />
     <ClInclude Include="RecentItems\RecentItemsPaneToolbarView.h" />
     <ClInclude Include="RecentItems\RecentItemsPaneView.h" />
+    <ClInclude Include="RecentItems\RecentItemsSpecialFolders.h" />
     <ClInclude Include="RecentItems\RecentItemsTreeDelegate.h" />
     <ClInclude Include="RecentItems\RecentTreeNode.h" />
     <ClInclude Include="RecentItems\RecentTreeBuilder.h" />

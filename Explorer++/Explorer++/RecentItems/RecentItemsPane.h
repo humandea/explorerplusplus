@@ -8,6 +8,7 @@
 #include "RecentItem.h"
 #include "RecentItemsPaneMode.h"
 #include "RecentItemsPaneToolbar.h"
+#include "RecentItemsSpecialFolders.h"
 #include "RecentItemsTreeDelegate.h"
 #include "Theme.h"
 #include "TreeView.h"
@@ -92,6 +93,11 @@ private:
 	std::unique_ptr<RecentItemsPaneToolbar> m_toolbar;
 	std::unique_ptr<RecentItemsDataSource> m_dataSource;
 	std::unique_ptr<FileSystemPathStatusChecker> m_pathStatusChecker;
+
+	// The filesystem folders (e.g. the Desktop) that are displayed at the top level of the tree,
+	// like the virtual special folders. Resolved once, when the pane is created.
+	SpecialFolderPathSet m_specialFolderPaths;
+
 	TreeView m_treeView;
 	RecentItemsTreeDelegate m_delegate;
 	MainFontSetter m_fontSetter;

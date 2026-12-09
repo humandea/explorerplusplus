@@ -201,7 +201,8 @@ std::wstring GetParentPath(const std::wstring &comparablePath)
 }
 
 std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
-	const std::vector<RecentItem> &items, const PathStatusChecker *pathStatusChecker)
+	const std::vector<RecentItem> &items, const PathStatusChecker *pathStatusChecker,
+	const SpecialFolderPathSet *specialFolderPaths)
 {
 	// The items are expected to be in rank order, but they're sorted here as well, so that the
 	// first occurrence of a duplicate is always the occurrence with the best rank.
@@ -265,6 +266,15 @@ std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
 	std::map<std::wstring, RecentTreeNode *, CaseInsensitiveLess> rootChainNodes;
 
 	std::vector<std::unique_ptr<RecentTreeNode>> roots;
+
+	// Indicates whether an item is a special folder, i.e. one that's displayed at the top level
+	// of the tree. That's the case for virtual (non-filesystem) items, as well as for filesystem
+	// folders whose parsing path matches a known folder path (e.g. the Desktop).
+	auto isSpecialFolder = [&specialFolderPaths](const std::wstring &comparablePath) -> bool
+	{
+		return IsVirtualPath(comparablePath)
+			|| (specialFolderPaths && specialFolderPaths->contains(comparablePath));
+	};
 
 	// Attaches an item without a tracked ancestor underneath a chain node for its root path
 	// (drive root or UNC root), either directly or via a chain node for the gap in between. That
@@ -345,11 +355,12 @@ std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
 	{
 		const TrackedItem &trackedItem = trackedItems[index];
 
-		// The nearest tracked ancestor is the longest tracked path prefix. Virtual items are
-		// always root nodes and are never treated as ancestors of other items.
+		// The nearest tracked ancestor is the longest tracked path prefix. Special items are
+		// always root nodes, so they never have an ancestor. Virtual items are never treated as
+		// ancestors of other items either.
 		const TrackedItem *ancestor = nullptr;
 
-		if (!IsVirtualPath(trackedItem.comparablePath))
+		if (!isSpecialFolder(trackedItem.comparablePath))
 		{
 			for (const auto &candidate : trackedItems)
 			{
@@ -374,11 +385,14 @@ std::vector<std::unique_ptr<RecentTreeNode>> RecentTreeBuilder::Build(
 
 		if (!ancestor)
 		{
-			if (!attachToRootNode(trackedItem, ownedNodes[index]))
+			if (!isSpecialFolder(trackedItem.comparablePath)
+				&& attachToRootNode(trackedItem, ownedNodes[index]))
 			{
-				roots.push_back(std::move(ownedNodes[index]));
+				continue;
 			}
 
+			// Special items (and items that don't have a root path) become root nodes.
+			roots.push_back(std::move(ownedNodes[index]));
 			continue;
 		}
 

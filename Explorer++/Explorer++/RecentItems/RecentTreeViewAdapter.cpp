@@ -271,13 +271,19 @@ RecentTreeViewNode *RecentTreeViewAdapter::MaybeGetNodeForRecentTreeNode(
 	return itr->second;
 }
 
-int RecentTreeViewAdapter::GetSortCategory(const RecentTreeViewNode *node)
+int RecentTreeViewAdapter::GetSortCategory(const RecentTreeViewNode *node) const
 {
 	const std::wstring &path = node->GetFullPath();
 
 	if (path.starts_with(L"::"))
 	{
 		// Virtual item (special folder).
+		return 0;
+	}
+
+	if (m_specialFolderPaths.contains(path))
+	{
+		// A filesystem folder (e.g. the Desktop) that's treated like the virtual special folders.
 		return 0;
 	}
 
@@ -302,6 +308,11 @@ int RecentTreeViewAdapter::GetSortCategory(const RecentTreeViewNode *node)
 void RecentTreeViewAdapter::SetSortMode(RecentItemsPaneSortMode sortMode)
 {
 	m_sortMode = sortMode;
+}
+
+void RecentTreeViewAdapter::SetSpecialFolderPaths(SpecialFolderPathSet specialFolderPaths)
+{
+	m_specialFolderPaths = std::move(specialFolderPaths);
 }
 
 std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first,

@@ -160,6 +160,23 @@ TEST_F(RecentTreeViewAdapterTest, DriveRootsOrderedByPathInAlphabeticalMode)
 	EXPECT_TRUE(adapter.CompareNodes(&driveE, &driveD) > 0);
 }
 
+TEST_F(RecentTreeViewAdapterTest, SpecialFoldersSortBeforeDrivesInAlphabeticalMode)
+{
+	// A filesystem folder whose path matches a known folder path (e.g. the Desktop) should be
+	// ordered like the virtual special folders.
+	RecentTreeViewNode desktop(std::nullopt, L"Desktop", L"C:\\Users\\Test\\Desktop", 0, 0);
+	RecentTreeViewNode driveC(std::nullopt, L"Local Disk (C:)", L"C:\\", 1, 0);
+	RecentTreeViewNode folder(std::nullopt, L"Projects", L"C:\\Projects", 2, 0);
+
+	TestableRecentTreeViewAdapter adapter;
+	adapter.SetSpecialFolderPaths({ L"C:\\Users\\Test\\Desktop" });
+	adapter.SetSortMode(RecentItemsPaneSortMode::Alphabetical);
+
+	EXPECT_TRUE(adapter.CompareNodes(&desktop, &driveC) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&desktop, &folder) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&driveC, &folder) < 0);
+}
+
 TEST_F(RecentTreeViewAdapterTest, ResetReplacesExistingNodes)
 {
 	BuildTree();
