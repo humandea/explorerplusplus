@@ -177,6 +177,31 @@ TEST_F(RecentTreeViewAdapterTest, SpecialFoldersSortBeforeDrivesInAlphabeticalMo
 	EXPECT_TRUE(adapter.CompareNodes(&driveC, &folder) < 0);
 }
 
+TEST_F(RecentTreeViewAdapterTest, SpecialFoldersSortFirstInDefaultMode)
+{
+	// In default mode, the special folders should still appear at the top, sorted alphabetically
+	// among themselves. The remaining siblings keep their rank order.
+	RecentTreeViewNode driveC(std::nullopt, L"Local Disk (C:)", L"C:\\", 0, 0);
+	RecentTreeViewNode folder(std::nullopt, L"Projects", L"C:\\Projects", 1, 0);
+	RecentTreeViewNode downloads(std::nullopt, L"Downloads", L"C:\\Users\\Test\\Downloads", 5, 0);
+	RecentTreeViewNode thisPC(std::nullopt, L"This PC", L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}",
+		6, 0);
+
+	TestableRecentTreeViewAdapter adapter;
+	adapter.SetSpecialFolderPaths({ L"C:\\Users\\Test\\Downloads" });
+
+	EXPECT_TRUE(adapter.CompareNodes(&downloads, &driveC) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&thisPC, &driveC) < 0);
+
+	// The special folders are sorted alphabetically among themselves, even though Downloads has a
+	// better rank than This PC.
+	EXPECT_TRUE(adapter.CompareNodes(&downloads, &thisPC) < 0);
+
+	// The remaining siblings keep their rank order.
+	EXPECT_TRUE(adapter.CompareNodes(&driveC, &folder) < 0);
+	EXPECT_TRUE(adapter.CompareNodes(&folder, &downloads) > 0);
+}
+
 TEST_F(RecentTreeViewAdapterTest, ResetReplacesExistingNodes)
 {
 	BuildTree();

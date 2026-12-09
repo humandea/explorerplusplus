@@ -38,9 +38,10 @@ public:
 
 	RecentTreeViewNode *MaybeGetNodeForRecentTreeNode(const RecentTreeNode *recentTreeNode) const;
 
-	// Sets the ordering used between siblings. In Default mode, siblings keep the order of the
-	// underlying list (i.e. rank order). In Alphabetical mode, siblings are sorted by name, with
-	// special folders placed before drive roots at the top level.
+	// Sets the ordering used between siblings. Special folders are always displayed at the top
+	// level of the tree, sorted alphabetically among themselves. In Default mode, the remaining
+	// siblings keep the order of the underlying list (i.e. rank order). In Alphabetical mode,
+	// they're sorted by name (with drive roots ordered by path).
 	void SetSortMode(RecentItemsPaneSortMode sortMode);
 
 	// Sets the paths of the filesystem folders (e.g. the Desktop) that are treated like the
@@ -84,6 +85,10 @@ private:
 	static bool IsSameNodeType(const RecentTreeViewNode *viewNode,
 		const RecentTreeNode *recentTreeNode);
 	int GetSortCategory(const RecentTreeViewNode *node) const;
+	static std::weak_ordering CompareNodesByName(const RecentTreeViewNode &first,
+		const RecentTreeViewNode &second);
+	static std::weak_ordering CompareNodesByPath(const RecentTreeViewNode &first,
+		const RecentTreeViewNode &second);
 
 	std::unordered_map<const RecentTreeNode *, RecentTreeViewNode *> m_recentTreeNodeMap;
 	RecentItemsPaneSortMode m_sortMode = RecentItemsPaneSortMode::Default;

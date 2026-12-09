@@ -323,38 +323,67 @@ std::weak_ordering RecentTreeViewAdapter::CompareNodes(const TreeViewNode *first
 	auto *firstNode = static_cast<const RecentTreeViewNode *>(first);
 	auto *secondNode = static_cast<const RecentTreeViewNode *>(second);
 
-	if (m_sortMode == RecentItemsPaneSortMode::Alphabetical)
-	{
-		// Virtual items (special folders) are always root nodes and sort before everything else.
-		// Drive/UNC roots can also only be root nodes and sort after those. Everything else sorts
-		// by name.
-		auto firstCategory = GetSortCategory(firstNode);
-		auto secondCategory = GetSortCategory(secondNode);
+	auto firstCategory = GetSortCategory(firstNode);
+	auto secondCategory = GetSortCategory(secondNode);
 
+	// Special folders (virtual items and known folders) can only be root nodes and always appear
+	// at the top of the tree, sorted alphabetically among themselves (regardless of the sort
+	// mode).
+	if (firstCategory == 0 || secondCategory == 0)
+	{
 		if (firstCategory != secondCategory)
 		{
 			return firstCategory <=> secondCategory;
 		}
 
-		// Root paths are ordered by their full path (i.e. by drive letter for drives), rather
-		// than by their display name (which is the volume label for drives).
-		std::wstring comparisonFirstName =
-			(firstCategory == 1) ? firstNode->GetFullPath() : firstNode->GetText();
-		std::wstring comparisonSecondName =
-			(firstCategory == 1) ? secondNode->GetFullPath() : secondNode->GetText();
+		return CompareNodesByName(*firstNode, *secondNode);
+	}
 
-		auto comparison = _wcsicmp(comparisonFirstName.c_str(), comparisonSecondName.c_str());
-
-		if (comparison != 0)
+	if (m_sortMode == RecentItemsPaneSortMode::Alphabetical)
+	{
+		if (firstCategory != secondCategory)
 		{
-			return comparison < 0 ? std::weak_ordering::less : std::weak_ordering::greater;
+			return firstCategory <=> secondCategory;
 		}
 
-		// Identical names fall back to rank order, to keep the ordering deterministic.
-		return firstNode->GetRank() <=> secondNode->GetRank();
+		if (firstCategory == 1)
+		{
+			// Root paths are ordered by their full path (i.e. by drive letter for drives), rather
+			// than by their display name (which is the volume label for drives).
+			return CompareNodesByPath(*firstNode, *secondNode);
+		}
+
+		return CompareNodesByName(*firstNode, *secondNode);
 	}
 
 	// The siblings in the tree built by RecentTreeBuilder are already ordered by rank, so the
 	// existing order simply has to be preserved here.
 	return firstNode->GetRank() <=> secondNode->GetRank();
+}
+
+std::weak_ordering RecentTreeViewAdapter::CompareNodesByName(const RecentTreeViewNode &first,
+	const RecentTreeViewNode &second)
+{
+	auto comparison = _wcsicmp(first.GetText().c_str(), second.GetText().c_str());
+
+	if (comparison != 0)
+	{
+		return comparison < 0 ? std::weak_ordering::less : std::weak_ordering::greater;
+	}
+
+	// Identical names fall back to rank order, to keep the ordering deterministic.
+	return first.GetRank() <=> second.GetRank();
+}
+
+std::weak_ordering RecentTreeViewAdapter::CompareNodesByPath(const RecentTreeViewNode &first,
+	const RecentTreeViewNode &second)
+{
+	auto comparison = _wcsicmp(first.GetFullPath().c_str(), second.GetFullPath().c_str());
+
+	if (comparison != 0)
+	{
+		return comparison < 0 ? std::weak_ordering::less : std::weak_ordering::greater;
+	}
+
+	return first.GetRank() <=> second.GetRank();
 }
