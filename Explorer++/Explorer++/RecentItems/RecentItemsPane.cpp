@@ -49,7 +49,7 @@ RecentItemsPane::RecentItemsPane(RecentItemsPaneView *view, BrowserWindow *brows
 	m_sortMode(appServices->GetConfig()->recentItemsSortAlphabetically
 			? RecentItemsPaneSortMode::Alphabetical
 			: RecentItemsPaneSortMode::Default),
-	m_showFiles(true),
+	m_showFiles(false),
 	m_treeView(CreateTreeView(view->GetHWND()),
 		appServices->GetPlatformContext()->GetKeyboardState(), LabelEditHandler::CreateForDialog),
 	m_delegate(this, appServices->GetResourceLoader()),
