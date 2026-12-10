@@ -6,7 +6,9 @@
 #include "InfoTipPopup.h"
 #include "DarkModeManager.h"
 #include "Icon.h"
+#include "MainResource.h"
 #include "ResourceLoader.h"
+#include "../Helper/Controls.h"
 #include "../Helper/DpiCompatibility.h"
 #include "../Helper/ImageInterop.h"
 #include <algorithm>
@@ -41,6 +43,11 @@ InfoTipPopup::InfoTipPopup(HWND ownerWindow, const ResourceLoader *resourceLoade
 	m_hwnd = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, WINDOW_CLASS_NAME,
 		nullptr, WS_POPUP, 0, 0, 0, 0, m_ownerWindow, nullptr, instance, this);
 	CHECK(m_hwnd);
+
+	m_copyNameTooltipText = m_resourceLoader->LoadString(IDS_INFO_TIP_COPY_ITEM_NAME);
+	m_copyPathTooltipText = m_resourceLoader->LoadString(IDS_INFO_TIP_COPY_ITEM_PATH);
+
+	CreateButtonTooltips();
 }
 
 InfoTipPopup::~InfoTipPopup()
@@ -159,6 +166,52 @@ void InfoTipPopup::UpdateDpi()
 	m_font.reset(CreateFontIndirect(&logFont));
 }
 
+// Creates the tooltip for the copy buttons. Each button has its own tool, with a localized
+// description of the button (the tools are subclassed, so mouse messages are relayed to the
+// tooltip automatically).
+void InfoTipPopup::CreateButtonTooltips()
+{
+	m_tooltip.reset(CreateTooltipControl(m_hwnd));
+	CHECK(m_tooltip);
+
+	m_darkModeManager->AllowDarkModeForWindow(m_tooltip.get(),
+		m_darkModeManager->IsDarkModeEnabled());
+	SetWindowTheme(m_tooltip.get(), L"Explorer", nullptr);
+
+	AddButtonTooltip(COPY_NAME_BUTTON_INDEX, m_copyNameTooltipText);
+	AddButtonTooltip(COPY_PATH_BUTTON_INDEX, m_copyPathTooltipText);
+}
+
+void InfoTipPopup::AddButtonTooltip(int buttonIndex, const std::wstring &tooltipText)
+{
+	TOOLINFO toolInfo = {};
+	toolInfo.cbSize = sizeof(toolInfo);
+	toolInfo.uFlags = TTF_SUBCLASS;
+	toolInfo.hwnd = m_hwnd;
+	toolInfo.uId = buttonIndex;
+	toolInfo.rect = GetButtonRect(buttonIndex);
+	toolInfo.lpszText = const_cast<LPWSTR>(tooltipText.c_str());
+	SendMessage(m_tooltip.get(), TTM_ADDTOOL, 0, reinterpret_cast<LPARAM>(&toolInfo));
+}
+
+void InfoTipPopup::UpdateButtonTooltipRects()
+{
+	if (!m_tooltip)
+	{
+		return;
+	}
+
+	for (int i = 0; i < NUM_BUTTONS; i++)
+	{
+		TOOLINFO toolInfo = {};
+		toolInfo.cbSize = sizeof(toolInfo);
+		toolInfo.hwnd = m_hwnd;
+		toolInfo.uId = i;
+		toolInfo.rect = GetButtonRect(i);
+		SendMessage(m_tooltip.get(), TTM_NEWTOOLRECT, 0, reinterpret_cast<LPARAM>(&toolInfo));
+	}
+}
+
 void InfoTipPopup::LoadIcons()
 {
 	auto dpiScaledIcon = [this](Icon iconId)
@@ -234,6 +287,8 @@ void InfoTipPopup::UpdateLayout()
 		std::max(monitorInfo.rcWork.top, monitorInfo.rcWork.bottom - windowHeight));
 
 	SetWindowPos(m_hwnd, nullptr, x, y, windowWidth, windowHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+
+	UpdateButtonTooltipRects();
 }
 
 LRESULT InfoTipPopup::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)

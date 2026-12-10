@@ -59,6 +59,9 @@ private:
 	void OnPaint(HDC hdc);
 	void DrawTextSection(HDC hdc, const RECT &clientRect);
 	void DrawButton(HDC hdc, int buttonIndex);
+	void CreateButtonTooltips();
+	void AddButtonTooltip(int buttonIndex, const std::wstring &tooltipText);
+	void UpdateButtonTooltipRects();
 	void OnMouseMove();
 	void OnMouseLeave();
 	void OnLButtonDown();
@@ -87,6 +90,9 @@ private:
 	wil::unique_hfont m_font;
 	wil::unique_hicon m_copyNameIcon;
 	wil::unique_hicon m_copyPathIcon;
+	wil::unique_hwnd m_tooltip;
+	std::wstring m_copyNameTooltipText;
+	std::wstring m_copyPathTooltipText;
 	int m_iconSize = 0;
 	int m_toolbarRowHeight = 0;
 	int m_buttonWidth = 0;
